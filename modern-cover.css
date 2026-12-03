@@ -794,3 +794,18 @@ html.tv-mode #table .commands #moreActions {
   color: #ffe8ad !important;
   font: 650 0.82rem/1.2 system-ui, sans-serif !important;
 }
+
+/* Compact Language Switcher in Top Bar */
+.mast .lang-select {
+  background: rgba(16, 40, 36, 0.78);
+  color: #fff2d2;
+  border: 1px solid rgba(255, 234, 174, 0.36);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: 650 0.88rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.mast .lang-select option {
+  background: #162e29;
+  color: #fff2d2;
+}
