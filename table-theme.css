@@ -1,0 +1,39 @@
+/* The upper-left rim and lower contact shadow give every control the same light source. */
+:root{--night:#211c28;--deep:#18151f;--card:#332a36;--line:#75616a;--dim:#cbbcc4;--cream:#fff1d7;--gold:#edc38b;--button:#e5b777;--ink:#302336;
+  --walnut:linear-gradient(155deg,#654547 0%,#44303c 27%,#2c2736 65%,#201d28 100%);
+  --well:linear-gradient(170deg,#211b25,#342b36 80%,#42343d);
+  --bevel:inset 0 1px 0 #f5d6a34f,inset 0 -2px 0 #130e1c80,0 3px 6px #110d176b}
+body{background:radial-gradient(ellipse at 15% 42%,#473139 0,transparent 65%),linear-gradient(135deg,#2e2530,#201d2b 73%,#27202b);background-attachment:fixed}
+.mast{background:linear-gradient(180deg,#54404a 0,#382c3b 18%,#282431 85%,#211d29);border-color:#917558;box-shadow:var(--bevel)}
+.panorama{background:#302532;border-color:#b08c61}.panorama:before{background:linear-gradient(90deg,#322632 4%,#372936 23%,#382937ec 31%,#38293788 46%,transparent 64%),linear-gradient(0deg,#281e3073,transparent 32%)}
+.lobby-lower{background:radial-gradient(ellipse at 14% 0,#75474455,transparent 54%),linear-gradient(140deg,#3a2d39,#282430 64%,#211e2a);box-shadow:inset 0 1px 0 #f7c99724}
+.setup,.recent-panel,.album{border-color:#866a6b91}.recent-game,.hud,.commands .secondary,.secondary,.quiet,.dialog-body .x{background:var(--walnut);border-color:#9d7e6b;box-shadow:var(--bevel);color:#fff0dc}
+.recent-game:hover,.hud-button:hover,.commands .secondary:hover,.navigation button:hover,.secondary:hover,.quiet:hover{background:linear-gradient(155deg,#84615a,#564050 42%,#332d40)}
+.recent-game{border-left:2px solid #d0a577}.resume-arrow,.textbtn,.quiet{color:#f4ca92}
+.save-roster,.party-title #selectedRole,.settings label,fieldset legend,.session-label,.names label,.field-message{color:#eee0d6}.save-info small,.saverow small,.notice{color:#d6c5c9}
+dialog,dialog.discovery{background:radial-gradient(ellipse at 0 0,#7c53525e,transparent 66%),linear-gradient(145deg,#4c3440,#302936 56%,#25222f);border:1px solid #b48c6d;box-shadow:inset 0 1px 0 #fae1b868,inset 0 -3px 0 #17101f77,0 18px 55px #120e1ecc}
+dialog::backdrop{background:#18131fbb}.discovery::backdrop{background:#17132136}.dialog-body p,.dialog-body li{color:#f1e5df}.segmented,.settings select,.session-label input,.names input{background-color:#302735;color:#fff1dc;border-color:#8d7477;box-shadow:inset 0 1px 3px #18111b77}
+.segmented,.session-label input,.names input{background-image:var(--well)}
+.primary,.commands .primary,.segmented button[aria-pressed=true]{color:#35222b;background:linear-gradient(165deg,#ffe2ab,#e6b277 53%,#c79361);border-color:#f0ca94;box-shadow:inset 0 1px 0 #fff2c9,inset 0 -2px 0 #8a5e4980,0 3px 7px #17111a59}
+.primary:active,.recent-game:active,.hud-button:active,.secondary:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #261a2350}
+.roster-token{background:radial-gradient(ellipse at 50% 75%,#786269,#332b3b);border-color:#9a7a6c}.roster-token[aria-pressed=true]{background:radial-gradient(ellipse at 48% 65%,#a07851,#4d3643 73%);box-shadow:0 0 0 1px #b78b58,inset 0 1px 0 #efd1a0}
+.card-figure .card-tale{font:italic 1.01rem/1.43 Georgia,serif;color:#f4d2a5;border-left:2px solid #bd976b;padding-left:10px;margin:9px 0 12px}.book-detail{color:#ffddaa}.saverow,.camp-scores li{border-color:#806973}.dialog-body .guidance{color:#ecd3a9}
+@media(max-width:760px){.panorama:before{background:linear-gradient(0deg,#302432f5 5%,#382b3895 56%,#3024320a 92%)}}
+@media(prefers-reduced-motion:reduce){.primary:active,.recent-game:active,.hud-button:active,.secondary:active{transform:none}}
+
+/* Align skill feedback with the two existing HUD rails and keep the centre playable. */
+.party.hud{position:relative}
+#skillTip,#skillNotice{position:absolute;left:0;width:min(23rem,calc(100vw - 2 * var(--map-gap)));z-index:4}
+#skillTip{bottom:calc(100% + 8px);padding:10px 12px}
+#skillNotice{top:calc(100% + 8px);pointer-events:none;display:grid;gap:6px}
+.skill-row{display:flex;align-items:center;gap:10px;line-height:1.38;text-align:left}
+.skill-row>img{width:40px;height:44px;object-fit:contain;flex:none}
+.skill-row>div{min-width:0}
+.skill-row strong,.skill-row span{display:block}
+.skill-row strong{color:#ffdfa2;font:600 1.04rem/1.25 Georgia,serif}
+.skill-row span{color:#fff1df;font-size:.96rem;margin-top:3px;overflow-wrap:anywhere}
+#skillNotice .skill-row,.card-figure .skill-row{border:1px solid #b38b65;border-left:3px solid #e5b775;border-radius:6px;background:var(--walnut);box-shadow:var(--bevel);padding:9px 12px}
+.card-figure .skill-row{margin:10px 0}
+@media(min-width:1600px){.skill-row span{font-size:1.04rem}.skill-row>img{width:48px;height:52px}}
+@media(max-width:600px){#skillTip,#skillNotice{width:min(20rem,calc(100vw - 2 * var(--map-gap) - 4px))}.skill-row>img{width:32px;height:38px}}
+

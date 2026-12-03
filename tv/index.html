@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172722">
+<title>Муталесье · Игровой стол</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css?v=5">
+<link rel="stylesheet" href="table-theme.css?v=6">
+<link rel="stylesheet" href="modern-cover.css?v=1">
+<link rel="stylesheet" href="tv.css?v=1">
+</head>
+<body>
+<div class="page">
+<header class="mast">
+  <div class="brand"><span class="sigil" aria-hidden="true">✦</span><span>Игровой стол</span></div>
+  <nav aria-label="Меню">
+    <a class="navbtn book-link" href="rules.html#cards" target="_blank" rel="noopener"><span aria-hidden="true">▦</span> Атлас</a>
+    <a class="navbtn book-link" href="rules.html#start" target="_blank" rel="noopener"><span aria-hidden="true">?</span> Правила</a>
+    <button class="navbtn square" id="fullBtn" title="Во весь экран" aria-label="Во весь экран">⛶</button>
+  </nav>
+</header>
+<main id="lobby">
+  <section class="panorama" aria-labelledby="gameName">
+    <div class="panorama-art"></div>
+    <div class="panorama-sunbeams" aria-hidden="true"></div>
+    <div class="panorama-motes" aria-hidden="true">
+      <span style="left:54%;top:38%;--dur:8.5s;--delay:0s"></span>
+      <span style="left:68%;top:28%;--dur:9.6s;--delay:2.1s"></span>
+      <span style="left:79%;top:52%;--dur:7.8s;--delay:1.2s"></span>
+    </div>
+    <div class="intro">
+      <div class="eyebrow ornament">Настольное приключение</div>
+      <h1 id="gameName">Муталесье</h1>
+      <p>Ведите отряд в чащу, открывайте тропы и поляны. Побеждает отряд, который принесёт в свой лагерь больше всего кристаллов.</p>
+      <div class="local-info"><span aria-hidden="true">♟</span> 2–8 игроков <i></i> Один экран</div>
+    </div>
+  </section>
+  <div class="lobby-lower">
+    <section id="recentPanel" class="panel recent-panel" hidden aria-labelledby="recentTitle">
+      <div class="section-head"><h2 id="recentTitle">Продолжить игру</h2><button type="button" id="allSaves" class="quiet">Все сохранения</button></div>
+      <div id="recentGames" class="recent-games"></div>
+    </section>
+    <section class="setup panel" aria-labelledby="setupTitle">
+      <div class="section-head"><h2 id="setupTitle">Новая партия</h2></div>
+      <form id="startForm" autocomplete="off">
+        <label class="session-label" for="sessionName">Название партии<input id="sessionName" maxlength="80"></label>
+        <div class="settings">
+          <fieldset><legend>Игроки</legend><div class="segmented" id="counts"><button type="button" data-n="2" aria-pressed="true">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8</button></div></fieldset>
+          <label>Размер леса<select id="mapSize"><option value="117">117 тайлов</option><option value="200">200 тайлов</option><option value="220">220 тайлов</option><option value="300">300 тайлов</option></select></label>
+        </div>
+        <div class="start-row"><button class="primary" id="startBtn" type="submit"><span class="play" aria-hidden="true"></span>Начать игру</button><button type="button" id="namesBtn" class="textbtn">Имена игроков</button><button type="button" id="libraryBtn" class="textbtn">Сохранения</button></div>
+      </form>
+    </section>
+    <section class="album panel" aria-labelledby="albumTitle"><div class="section-head"><h2 id="albumTitle">Атлас леса</h2><span class="folio">117 тайлов</span></div><div id="samples" class="samples"></div></section>
+  </div>
+</main>
+<main id="table" hidden>
+  <h1 class="sr-only">Игровая карта Муталесья</h1>
+  <div id="board"></div>
+  <header class="map-head">
+    <div class="world-title hud"><img src="icon.svg" width="30" height="30" alt=""><span>Муталесье</span><small id="round"></small></div>
+    <div id="skillNotice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="map-system">
+      <button type="button" id="scoreBtn" class="hud hud-button" title="Счёт всех отрядов"><i class="gem" aria-hidden="true"></i><span id="scoreTotal"></span></button>
+      <button type="button" id="mapMenu" class="hud hud-button" aria-label="Меню партии" title="Меню партии"><i class="menu-lines" aria-hidden="true"></i><span>Меню</span></button>
+    </div>
+  </header>
+  <div class="navigation hud" role="group" aria-label="Камера">
+    <button type="button" id="larger" aria-label="Приблизить карту" title="Приблизить">+</button>
+    <button type="button" id="smaller" aria-label="Отдалить карту" title="Отдалить">−</button>
+    <button type="button" id="fit" aria-label="Всё поле" title="Всё поле">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2Z M9 3v15m6-12v15"/></svg>
+    </button>
+    <button type="button" id="follow" aria-label="К герою" title="К герою">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1.5"/></svg>
+    </button>
+  </div>
+  <footer class="field-dock">
+    <div class="party hud">
+      <div id="skillTip" class="hud" role="tooltip" hidden></div>
+      <div class="party-title"><span class="turn-color"></span><strong id="turnName"></strong><span id="selectedRole"></span></div>
+      <div id="heroes" aria-label="Выбор героя"></div>
+    </div>
+    <div class="orders">
+      <div id="event" class="hud field-message" role="status"></div>
+      <div class="commands"><div id="actions"></div><button type="button" id="moreActions" class="hud hud-button" aria-label="Действия героя" title="Действия героя">•••</button></div>
+    </div>
+  </footer>
+</main>
+</div>
+<dialog id="dialog"><div class="dialog-body"><button class="x" type="button" aria-label="Закрыть">×</button><div id="dialogBody"></div></div></dialog>
+<noscript>Для игры включите JavaScript в браузере.</noscript>
+<script src="data.js"></script><script src="engine.js?v=7"></script><script src="saves.js"></script><script src="vendor/three.min.js"></script><script src="board.js?v=5"></script><script src="card-scenes.js"></script><script src="tv-audio.js?v=1"></script><script src="app.js?v=7"></script><script src="tv.js?v=1"></script>
+</body></html>
