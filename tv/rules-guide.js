@@ -257,6 +257,12 @@
   }
 
   function switchEdition(nextId) {
+    if (nextId === 'dice') {
+      stopVoiceover();
+      currentEdition = 'dice';
+      renderEditionContent();
+      return;
+    }
     if (!EDITIONS[nextId] || nextId === currentEdition) return;
     stopVoiceover();
     currentEdition = nextId;
@@ -266,6 +272,7 @@
   function updatePlayerUI() {
     if (!modal) return;
     const curEd = ed();
+    if (!curEd) return;
     const playing = audio && audioEdition === curEd.id && !audio.paused;
     const playAllBtn = modal.querySelector('#rgPlayAll');
     const timeEl = modal.querySelector('#rgTime');
@@ -297,14 +304,29 @@
 
   function renderEditionContent() {
     if (!modal) return;
-    const curEd = ed();
-    modal.querySelector('#rgEyebrow').textContent = curEd.eyebrow;
     modal.querySelectorAll('.rg-tab').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.edition === currentEdition);
       btn.setAttribute('aria-pressed', String(btn.dataset.edition === currentEdition));
     });
-
+    const playerEl = modal.querySelector('.rg-player');
     const grid = modal.querySelector('#rgGrid');
+
+    if (currentEdition === 'dice') {
+      modal.querySelector('#rgEyebrow').textContent = '🎲 Интерактивный 3D-кубик d6 · Инженер, Свинка, Лучник, Свиток';
+      if (playerEl) playerEl.hidden = true;
+      grid.style.display = 'block';
+      grid.replaceChildren();
+      const wrap = document.createElement('div');
+      grid.appendChild(wrap);
+      if (window.MutalesyeDice3D) window.MutalesyeDice3D.mount(wrap);
+      return;
+    }
+
+    if (playerEl) playerEl.hidden = false;
+    grid.style.display = '';
+    const curEd = ed();
+    modal.querySelector('#rgEyebrow').textContent = curEd.eyebrow;
+
     grid.replaceChildren();
     curEd.chapters.forEach(ch => {
       const card = document.createElement('article');
@@ -366,7 +388,8 @@
 
         <div class="rg-tabs" role="group" aria-label="Выбор версии правил">
           <button type="button" class="rg-tab is-active" data-edition="electronic" aria-pressed="true">💻 Электронная версия (2:40)</button>
-          <button type="button" class="rg-tab" data-edition="physical" aria-pressed="false">🎲 Физическая версия с кубиком d6 (2:52)</button>
+          <button type="button" class="rg-tab" data-edition="physical" aria-pressed="false">📖 Физическая версия d6 (2:52)</button>
+          <button type="button" class="rg-tab" data-edition="dice" aria-pressed="false">🎲 Бросить кубик d6</button>
         </div>
 
         <div class="rg-player">

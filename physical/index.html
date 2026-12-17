@@ -133,10 +133,7 @@
         <span class="time" id="timeText">0:00 / 2:52</span>
       </div>
 
-      <div class="dice-box">
-        <button type="button" class="dice-btn" id="rollDice">🎲 Бросить виртуальный кубик d6</button>
-        <span class="dice-result" id="diceResult">1–3: успех / ход сохраняется · 4–6: промах / ход завершается</span>
-      </div>
+      <div id="physicalDiceMount" style="margin-top:18px;"></div>
     </section>
 
     <section class="grid" id="grid"></section>
@@ -156,9 +153,13 @@
     </section>
   </main>
 
+<script src="../dice3d.js?v=1"></script>
 <script>
 (() => {
   'use strict';
+  if (window.MutalesyeDice3D) {
+    window.MutalesyeDice3D.mount(document.getElementById('physicalDiceMount'));
+  }
   const DURATION = 172;
   const CHAPTERS = [
     {
@@ -306,15 +307,6 @@
     audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur;
     audio.play().catch(() => {});
     updateUI();
-  });
-
-  document.getElementById('rollDice').addEventListener('click', () => {
-    const roll = Math.floor(Math.random() * 6) + 1;
-    const ok = roll <= 3;
-    document.getElementById('diceResult').textContent =
-      `Выпало: 🎲 ${roll} — ` + (ok
-        ? 'Успех (1–3): Инженер открыл / Свинка прошла ловушку / Лучник попал / у свитка сохраняется ход!'
-        : '4–6: Инженер не открыл / Свинка в ловушке / Лучник промахнулся / после свитка ход завершается.');
   });
 })();
 </script>
