@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#152e2b">
+<title>Муталесье · Правила и озвучка физической (настольной) версии</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f4f8f0;
+    background:
+      radial-gradient(ellipse 80% 55% at 75% 8%, rgba(164, 232, 168, 0.22), transparent 65%),
+      radial-gradient(ellipse 70% 55% at 15% 88%, rgba(92, 206, 186, 0.16), transparent 60%),
+      linear-gradient(155deg, #1b3830 0%, #142b28 52%, #0e2020 100%);
+    padding: 0 0 64px;
+  }
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px clamp(16px, 4vw, 48px);
+    background: rgba(14, 34, 30, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 238, 190, 0.22);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 1.15rem Georgia, serif; color: #fff4d2; text-decoration: none; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-link {
+    padding: 8px 14px; border-radius: 10px; text-decoration: none; font: 650 0.88rem/1.2 system-ui, sans-serif;
+    color: #f4f8f0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 236, 184, 0.28);
+  }
+  .pill-link.gold { background: linear-gradient(135deg, #ffe394, #e69d45); color: #1d291e; border-color: #fff4c8; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px clamp(14px, 3vw, 32px) 0; }
+  .hero {
+    padding: clamp(20px, 3vw, 34px);
+    border-radius: 22px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(24, 56, 48, 0.48));
+    border: 1px solid rgba(255, 238, 190, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 18px 46px rgba(4, 14, 12, 0.42);
+    margin-bottom: 22px;
+  }
+  .eyebrow { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(255, 236, 174, 0.16); border: 1px solid rgba(255, 236, 174, 0.42); color: #ffe7a4; font: 700 0.76rem/1.2 system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+  h1 { margin: 12px 0 8px; font: 700 clamp(1.9rem, 4vw, 3.1rem)/1.1 Georgia, serif; color: #fff6dc; }
+  .sub { margin: 0 0 18px; color: #deefe5; font-size: 1.02rem; line-height: 1.5; max-width: 740px; }
+
+  .player-row {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 18px; border-radius: 16px;
+    background: rgba(10, 26, 24, 0.68); border: 1px solid rgba(255, 234, 178, 0.28);
+  }
+  .btn-main {
+    min-height: 46px; padding: 10px 20px; border-radius: 12px; border: 1px solid #fff4c8;
+    background: linear-gradient(135deg, #ffe394, #e69d45); color: #1d291e;
+    font: 750 0.96rem/1.2 system-ui, sans-serif; cursor: pointer;
+  }
+  .p-mid { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 7px; }
+  .now { font: 600 0.92rem/1.25 system-ui, sans-serif; color: #fff3d2; }
+  .bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; cursor: pointer; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7be8c4, #ffe08a); transition: width 140ms linear; }
+  .time { font: 700 0.9rem monospace; color: #cfe8dc; }
+
+  /* Virtual d6 Dice Roller Bar */
+  .dice-box {
+    margin-top: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 12px 18px; border-radius: 14px;
+    background: rgba(255, 228, 156, 0.10); border: 1px solid rgba(255, 228, 156, 0.34);
+  }
+  .dice-btn {
+    min-height: 42px; padding: 8px 18px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 240, 196, 0.45);
+    color: #fff6de; font: 700 0.94rem system-ui, sans-serif; cursor: pointer;
+  }
+  .dice-result { font: 700 1.02rem/1.3 system-ui, sans-serif; color: #ffe7a6; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+  .card {
+    display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 16px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(16, 40, 36, 0.56));
+    border: 1px solid rgba(226, 246, 232, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 10px 26px rgba(4, 14, 12, 0.32);
+  }
+  .card.is-playing { border-color: #ffe08a; box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.32), 0 12px 30px rgba(0, 0, 0, 0.4); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-head { display: flex; align-items: center; gap: 10px; }
+  .card-head span { font-size: 1.45rem; }
+  .card h2 { margin: 0; font: 700 1.08rem/1.2 Georgia, serif; color: #fff5d8; }
+  .play-ch {
+    flex: none; padding: 6px 12px; min-height: 36px; border-radius: 9px;
+    background: rgba(255, 228, 156, 0.16); border: 1px solid rgba(255, 228, 156, 0.48);
+    color: #ffe9ad; font: 700 0.84rem system-ui, sans-serif; cursor: pointer;
+  }
+  .card.is-playing .play-ch { background: linear-gradient(135deg, #ffe394, #e69d45); color: #1d291e; }
+  .card p { margin: 0; color: #d8ece1; font-size: 0.93rem; line-height: 1.42; }
+  .card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .card li { font-size: 0.9rem; line-height: 1.38; color: #eef5ec; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../index.html">✦ Муталесье · Настольная версия</a>
+    <nav class="links">
+      <a class="pill-link" href="../rules.html#cards">▦ Каталог 117 карточек</a>
+      <a class="pill-link gold" href="../index.html">💻 Электронная версия</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="eyebrow">🎲 Физическая (настольная) версия · Кубик d6 и свитки</span>
+      <h1>Правила и озвучка настольного «Муталесья»</h1>
+      <p class="sub">Официальный аудио-гид для напечатанной настольной игры (2–8 игроков). Отдельные мешочки не используются — их заменяют свитки, а способности Инженера и применение свитков проверяются шестигранным кубиком <strong>d6</strong>.</p>
+
+      <div class="player-row">
+        <button type="button" class="btn-main" id="playAll">▶ Слушать все правила (2:52)</button>
+        <div class="p-mid">
+          <div class="now" id="nowPlaying">Нажмите «Слушать» на любой главе ниже или включите полную озвучку</div>
+          <div class="bar" id="progressBar"><div class="bar-fill" id="progressFill"></div></div>
+        </div>
+        <span class="time" id="timeText">0:00 / 2:52</span>
+      </div>
+
+      <div class="dice-box">
+        <button type="button" class="dice-btn" id="rollDice">🎲 Бросить виртуальный кубик d6</button>
+        <span class="dice-result" id="diceResult">1–3: успех / ход сохраняется · 4–6: промах / ход завершается</span>
+      </div>
+    </section>
+
+    <section class="grid" id="grid"></section>
+
+    <section class="hero" style="margin-top:22px;">
+      <span class="eyebrow">✨ Игра о героях, исследовании и кристаллах</span>
+      <h2 style="margin:10px 0 10px;font:700 1.65rem/1.2 Georgia,serif;color:#fff6dc;">О настольном «Муталесье»</h2>
+      <p class="sub" style="margin-bottom:12px;">Муталесье — это приключенческая игра для 2–8 игроков. Лес постоянно меняется: за закрытой карточкой может оказаться безопасная тропа, опасность, древний свиток, кристалл или особое место. В игре нет отдельного компонента «мешочек» — этот одноразовый ресурс представлен свитком.</p>
+      <p class="sub" style="margin-bottom:10px;"><strong>В Муталесье важно не только собирать ресурсы, но и принимать решения:</strong></p>
+      <ul style="margin:0 0 14px;padding-left:20px;display:grid;gap:6px;color:#eef5ec;font-size:0.96rem;line-height:1.45;">
+        <li>идти коротким и опасным путём или исследовать лес постепенно;</li>
+        <li>взять найденный кристалл или оставить его на потом;</li>
+        <li>использовать способность сейчас или сохранить её для более важного момента;</li>
+        <li>вернуться в лагерь или продолжить путешествие в неизвестность.</li>
+      </ul>
+      <p class="sub" style="margin:0;color:#ffe9b0;font-style:italic;">Но главное в Муталесье — не только победа. Это история о героях, которые уходят в лес, открывают его тайны и каждый раз выбирают, насколько далеко готовы зайти.</p>
+    </section>
+  </main>
+
+<script>
+(() => {
+  'use strict';
+  const DURATION = 172;
+  const CHAPTERS = [
+    {
+      id: 'goal', icon: '🌲', title: '1. Цель игры (2–8 игроков)', start: 0, end: 21,
+      summary: 'Приключение для 2–8 игроков за одним столом.',
+      bullets: [
+        'Компоненты: карточки леса, герои, кристаллы, свитки и шестигранная кость d6.',
+        'Исследуйте лес, находите кристаллы и доставляйте их в свой лагерь.',
+        'Побеждает игрок, который принёс в лагерь больше всего кристаллов.'
+      ]
+    },
+    {
+      id: 'explore', icon: '🧭', title: '2. Раскладка и исследование леса', start: 21, end: 48,
+      summary: 'Перед началом разложите закрытые карточки леса и разместите героев в лагерях.',
+      bullets: [
+        'За каждой закрытой карточкой скрывается тропа, опасность, кристалл, свиток или особое место.',
+        'Когда герой наступает на закрытую карточку, откройте её и выполните указания.',
+        'Карточка может изменить маршрут, задержать героя, отнять ресурс или запустить событие.'
+      ]
+    },
+    {
+      id: 'engineer', icon: '🎲', title: '3. Способности героев и Инженер (d6)', start: 48, end: 83,
+      summary: 'Каждый герой имеет особую способность. Для проверки способности Инженера бросайте d6.',
+      bullets: [
+        'Инженер может попытаться открыть одну закрытую карточку рядом с собой.',
+        'Выпало 1–3 на d6 — способность сработала, открывается 1 соседняя карточка.',
+        'Выпало 4–6 на d6 — способность не сработала, карточка остаётся закрытой.',
+        'Проверка не заменяет обычный ход — после броска Инженер продолжает ход по стандартным правилам.'
+      ]
+    },
+    {
+      id: 'cargo', icon: '📜', title: '4. Свитки вместо мешочков и перенос', start: 83, end: 106,
+      summary: 'В физической версии отдельные мешочки не используются — их заменяют свитки.',
+      bullets: [
+        'Герой может нести 1 кристалл ИЛИ 1 свиток — одновременно нести оба нельзя.',
+        'От находки можно отказаться: предмет остаётся на карточке и может быть поднят позже.'
+      ]
+    },
+    {
+      id: 'delivery', icon: '🏕️', title: '5. Доставка кристаллов в лагерь', start: 106, end: 116,
+      summary: 'Кристалл приносит очки только после возвращения героя в лагерь.',
+      bullets: [
+        'Пока кристалл лежит в лесу или у героя в руках вдали от лагеря, он не считается доставленным.'
+      ]
+    },
+    {
+      id: 'scroll', icon: '⚡', title: '6. Использование свитка (d6)', start: 116, end: 143,
+      summary: 'Свиток активирует указанный эффект, после чего игрок бросает шестигранный кубик d6.',
+      bullets: [
+        'Выпало 1–3 — эффект срабатывает, и герой сохраняет оставшееся действие.',
+        'Выпало 4–6 — эффект срабатывает, но герой теряет оставшееся действие и завершает ход.',
+        'После применения свиток сбрасывается.'
+      ]
+    },
+    {
+      id: 'route', icon: '🗺️', title: '7. Выбор маршрута и тактика', start: 143, end: 154,
+      summary: 'Не обязательно забирать всё сразу — иногда безопаснее идти налегке.',
+      bullets: [
+        'Планируйте маршрут так, чтобы герой смог вернуться обратно в лагерь.'
+      ]
+    },
+    {
+      id: 'victory', icon: '🏆', title: '8. Подсчёт очков и победа', start: 154, end: 172,
+      summary: 'Когда партия заканчивается, подсчитайте кристаллы, доставленные в лагерь.',
+      bullets: [
+        'Побеждает игрок с наибольшим количеством доставленных кристаллов.',
+        'В Муталесье важен не только найденный кристалл, но и возвращение домой!'
+      ]
+    }
+  ];
+
+  const audio = new Audio('../assets/audio/rules-physical-voiceover.mp3');
+  audio.preload = 'metadata';
+  let activeId = null, stopAt = null, playAll = false;
+
+  const fmt = sec => {
+    const s = Math.max(0, Math.floor(sec || 0));
+    return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' + (s % 60) : s % 60);
+  };
+
+  function updateUI() {
+    const playing = !audio.paused;
+    const dur = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : DURATION;
+    document.getElementById('playAll').textContent = (playing && playAll) ? '⏸ Пауза' : '▶ Слушать все правила (2:52)';
+    document.getElementById('timeText').textContent = fmt(audio.currentTime) + ' / ' + fmt(dur);
+    document.getElementById('progressFill').style.width = Math.min(100, (audio.currentTime / dur) * 100).toFixed(1) + '%';
+    const ch = CHAPTERS.find(c => c.id === activeId);
+    document.getElementById('nowPlaying').textContent = playing && ch ? ('🔊 Сейчас звучит: ' + ch.title) : 'Нажмите «Слушать» на любой главе ниже или включите полную озвучку';
+    document.querySelectorAll('.card').forEach(card => {
+      const isThis = playing && card.dataset.id === activeId;
+      card.classList.toggle('is-playing', isThis);
+      card.querySelector('.play-ch').textContent = isThis ? '⏸ Пауза' : '🔊 Слушать';
+    });
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    updateUI();
+    if (stopAt !== null && audio.currentTime >= stopAt) {
+      audio.pause(); stopAt = null; activeId = null; updateUI();
+    } else if (playAll) {
+      const cur = CHAPTERS.find(c => audio.currentTime >= c.start && audio.currentTime < c.end);
+      if (cur && cur.id !== activeId) { activeId = cur.id; updateUI(); }
+    }
+  });
+  audio.addEventListener('ended', () => { playAll = false; stopAt = null; activeId = null; updateUI(); });
+  audio.addEventListener('play', updateUI);
+  audio.addEventListener('pause', updateUI);
+
+  const grid = document.getElementById('grid');
+  CHAPTERS.forEach(ch => {
+    const art = document.createElement('article');
+    art.className = 'card';
+    art.dataset.id = ch.id;
+    art.innerHTML = `
+      <div class="card-top">
+        <div class="card-head"><span>${ch.icon}</span><h2>${ch.title}</h2></div>
+        <button type="button" class="play-ch">🔊 Слушать</button>
+      </div>
+      <p>${ch.summary}</p>
+      <ul>${ch.bullets.map(b => '<li>' + b + '</li>').join('')}</ul>
+    `;
+    art.querySelector('.play-ch').addEventListener('click', () => {
+      if (activeId === ch.id && !audio.paused && !playAll) { audio.pause(); return; }
+      playAll = false; activeId = ch.id; stopAt = ch.end;
+      try { audio.currentTime = ch.start; } catch {}
+      audio.play().catch(() => {});
+      updateUI();
+    });
+    grid.appendChild(art);
+  });
+
+  document.getElementById('playAll').addEventListener('click', () => {
+    if (!audio.paused && playAll) { audio.pause(); return; }
+    playAll = true; stopAt = null;
+    if (audio.ended || audio.currentTime >= DURATION - 1) audio.currentTime = 0;
+    const cur = CHAPTERS.find(c => audio.currentTime >= c.start && audio.currentTime < c.end) || CHAPTERS[0];
+    activeId = cur.id;
+    audio.play().catch(() => {});
+    updateUI();
+  });
+
+  document.getElementById('progressBar').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const dur = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : DURATION;
+    playAll = true; stopAt = null;
+    audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur;
+    audio.play().catch(() => {});
+    updateUI();
+  });
+
+  document.getElementById('rollDice').addEventListener('click', () => {
+    const roll = Math.floor(Math.random() * 6) + 1;
+    const ok = roll <= 3;
+    document.getElementById('diceResult').textContent =
+      `Выпало: 🎲 ${roll} — ` + (ok ? 'Успех (1–3): Инженер открывает клетку / у свитка сохраняется ход!' : '4–6: Инженер не открыл / после свитка ход завершается.');
+  });
+})();
+</script>
+</body>
+</html>
