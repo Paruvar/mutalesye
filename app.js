@@ -405,11 +405,21 @@
       onCell:chooseCell,
       onHover:()=>{ hideSkillTip(); },
       getInsets:()=>{
+        const isMobile = window.innerWidth <= 767;
         const partyEl=document.querySelector('.party.hud');
         const headEl=document.querySelector('.map-head');
         const ordersEl=document.querySelector('.orders');
-        const partyRight=partyEl ? partyEl.getBoundingClientRect().right : 12;
         const headBottom=headEl ? headEl.getBoundingClientRect().bottom : 64;
+        if(isMobile){
+          const partyTop=partyEl ? partyEl.getBoundingClientRect().top : window.innerHeight - 160;
+          return {
+            left: 10,
+            right: 48,
+            top: headBottom + 8,
+            bottom: Math.max(20, window.innerHeight - partyTop + 10)
+          };
+        }
+        const partyRight=partyEl ? partyEl.getBoundingClientRect().right : 12;
         const ordersTop=ordersEl ? ordersEl.getBoundingClientRect().top : window.innerHeight-72;
         return {
           left: Math.min(Math.max(12, partyRight + 16), window.innerWidth * 0.34),
