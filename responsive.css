@@ -43,7 +43,7 @@ button,
     grid-template-columns: minmax(0, 1fr) 520px;
   }
   .intro h1 {
-    font-size: 6.4rem !important;
+    font-size: 5.6rem !important;
   }
   .lobby-lower .panel {
     padding: 20px 24px !important;

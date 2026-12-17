@@ -23,11 +23,11 @@ body:not(.playing) .mast {
 /* Full-Screen 16:9 Console Title Screen with Tizen 6.0 (Chromium 76) fallbacks */
 #lobby {
   position: relative;
-  min-height: calc(100vh - 68px);
-  min-height: calc(100dvh - 68px);
+  height: calc(100vh - 70px);
+  height: calc(100dvh - 70px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 440px;
-  grid-template-columns: minmax(0, 1fr) clamp(400px, 35vw, 540px);
+  grid-template-columns: minmax(0, 1fr) clamp(400px, 35vw, 520px);
   align-items: stretch;
   padding: 0 !important;
   overflow: hidden;
@@ -186,8 +186,9 @@ body:not(.playing) .mast {
 .intro {
   position: relative;
   z-index: 2;
-  width: min(56vw, 680px) !important;
+  width: min(60vw, 760px) !important;
   padding: 40px clamp(28px, 4vw, 64px) clamp(48px, 6vh, 84px) !important;
+  overflow: visible !important;
 }
 
 .intro .eyebrow {
@@ -209,15 +210,19 @@ body:not(.playing) .mast {
 }
 
 .intro h1 {
-  font-size: clamp(3.6rem, 6.2vw, 6.8rem) !important;
+  display: inline-block;
+  font-size: clamp(3.4rem, 5.4vw, 5.8rem) !important;
   font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.08 !important;
   margin: 12px 0 10px !important;
+  padding-right: 0.14em;
+  white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 0%, #fff4d2 58%, #ffd782 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent !important;
-  filter: drop-shadow(0 8px 26px rgba(10, 32, 24, 0.72));
+  filter: drop-shadow(0 8px 26px rgba(10, 32, 24, 0.78));
 }
 
 .intro p {
@@ -943,21 +948,21 @@ html.tv-mode #table .commands #moreActions {
 }
 
 .rg-grid {
-  padding: 20px 26px 28px;
+  padding: 22px 26px 30px;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .rg-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px;
-  border-radius: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(226, 246, 232, 0.18);
+  border: 1px solid rgba(226, 246, 232, 0.20);
   transition: border-color 160ms ease, background 160ms ease;
 }
 
@@ -969,27 +974,30 @@ html.tv-mode #table .commands #moreActions {
 
 .rg-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 14px;
 }
 
 .rg-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .rg-icon {
-  font-size: 1.45rem;
-  line-height: 1;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  flex: none;
 }
 
 .rg-card h3 {
   margin: 0;
-  font: 700 1.08rem/1.2 Georgia, serif;
+  font: 700 1.1rem/1.28 Georgia, serif;
   color: #fff5d8;
+  overflow-wrap: break-word;
 }
 
 .rg-play-btn {
