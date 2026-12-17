@@ -248,7 +248,7 @@
       playAllBtn.textContent = (playing && playAllMode) ? '⏸ Пауза' : '▶ Слушать все правила (6:07)';
     }
     if (audio && timeEl && fillEl) {
-      const dur = audio.duration || 367;
+      const dur = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 367;
       timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(dur);
       fillEl.style.width = Math.min(100, (audio.currentTime / dur) * 100).toFixed(1) + '%';
     }
