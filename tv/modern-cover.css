@@ -350,21 +350,7 @@ html.tv-mode .lobby-lower {
   margin-top: 10px !important;
 }
 
-@media (max-width: 960px) {
-  #lobby {
-    grid-template-columns: 1fr;
-    overflow: auto;
-  }
-  .panorama {
-    position: relative !important;
-    min-height: 360px !important;
-  }
-  .lobby-lower {
-    grid-column: 1 !important;
-    max-height: none;
-    border-left: 0 !important;
-  }
-}
+/* Responsive breakpoints are unified in responsive.css (single source of truth) */
 
 /* Modern Primary Play CTA Button */
 body:not(.playing) .primary {
