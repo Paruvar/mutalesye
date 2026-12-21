@@ -11,6 +11,8 @@
   let ambientStarted = false;
   let birdTimer = null;
   let melodyTimer = null;
+  let bgmTrack = null;
+  let bgmUsingFile = false;
 
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -68,9 +70,35 @@
     return buf;
   }
 
+  function startBgmTrack() {
+    if (bgmTrack) {
+      if (enabled && bgmUsingFile && bgmTrack.paused) bgmTrack.play().catch(() => {});
+      return;
+    }
+    try {
+      const a = new Audio('assets/audio/forest-music.mp3');
+      a.loop = true;
+      a.volume = 0.34;
+      a.preload = 'auto';
+      a.addEventListener('canplaythrough', () => {
+        bgmUsingFile = true;
+        if (enabled && !document.hidden) {
+          stopSchedulers();
+          a.play().catch(() => {});
+        }
+      }, { once: true });
+      a.addEventListener('error', () => {
+        bgmUsingFile = false;
+      }, { once: true });
+      bgmTrack = a;
+      if (enabled && !document.hidden) a.play().then(() => { bgmUsingFile = true; stopSchedulers(); }).catch(() => {});
+    } catch {}
+  }
+
   function startAmbient() {
     if (ambientStarted || !ctx) return;
     ambientStarted = true;
+    startBgmTrack();
 
     // 1. Gentle Forest Wind through leaves (looping filtered pink noise + slow LFO swell)
     const windSrc = ctx.createBufferSource();
@@ -145,11 +173,12 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
     if (document.hidden) {
-      ctx.suspend().catch(() => {});
+      if (ctx) ctx.suspend().catch(() => {});
+      if (bgmTrack && !bgmTrack.paused) bgmTrack.pause();
     } else if (enabled) {
-      ctx.resume().catch(() => {});
+      if (ctx) ctx.resume().catch(() => {});
+      if (bgmTrack && bgmUsingFile) bgmTrack.play().catch(() => {});
     }
   });
 
@@ -247,9 +276,11 @@
       }
       if (enabled) {
         ensureContext();
-        if (ambientStarted) startSchedulers();
+        if (bgmTrack && bgmUsingFile) bgmTrack.play().catch(() => {});
+        else if (ambientStarted) startSchedulers();
       } else {
         stopSchedulers();
+        if (bgmTrack && !bgmTrack.paused) bgmTrack.pause();
       }
       return enabled;
     },
