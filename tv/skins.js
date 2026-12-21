@@ -106,7 +106,7 @@
     },
     {
       id: 'archer_elf', role: 'archer', tier: 'premium',
-      sprite: 'assets/skins/archer-elf-mage.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#6effb8', style: 'leaves' },
+      sprite: 'assets/skins/archer-elf-mage.png?v=2', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#6effb8', style: 'leaves' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Эльф-Лучник в мантии', en: 'High Elf Mantle Archer', es: 'Elfo Arquero con Manto', de: 'Hochelfen-Bogenschütze', fr: 'Haut-Elfe en Manteau', pt: 'Elfo Arqueiro de Manto', zh: '精灵长袍射手', ja: 'ハイエルフの弓使い' },
       desc: { ru: 'Колоссальный премиум-образ: благородный лесной эльф в золотой мантии с венцом и руническим луком!', en: 'Mythic transformation: noble high elf in emerald-gold mantle robe with leaf crown & rune bow!' }
