@@ -67,6 +67,13 @@
       names: { ru: 'Драконья Свинка-Рыцарь', en: 'Dragon Knight Piglet', es: 'Cerdito Caballero Dragón', de: 'Drachenritter-Schweinchen', fr: 'Porcelet Chevalier Dragon', pt: 'Porquinho Cavaleiro Dragão', zh: '龙翼骑士小猪', ja: 'ドラゴン騎士子ブタ' },
       desc: { ru: 'Колоссальный премиум-образ: рогатый драконий шлем, стальные латы, щит и крылья дракона!', en: 'Mythic transformation: horned dragon helm, steel plate barding, shield & dragon wings!' }
     },
+    {
+      id: 'pig_pirate', role: 'pig', tier: 'premium',
+      sprite: 'assets/skins/pig-pirate.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ffd25a', style: 'crown' },
+      priceCoins: null, priceEur: '2.99',
+      names: { ru: 'Капитан Свинка-Корсар', en: 'Pirate Captain Piglet', es: 'Cerdito Capitán Pirata', de: 'Piratenkapitän-Schweinchen', fr: 'Porcelet Capitaine Pirate', pt: 'Porquinho Capitão Pirata', zh: '海盗船长小猪', ja: '海賊船長の子ブタ' },
+      desc: { ru: 'Колоссальный премиум-образ: треуголка с пером, монокль, капитанский мундир и сундуки с золотом!', en: 'Mythic transformation: feathered tricorne hat, brass monocle, captain coat & overflowing treasure chests!' }
+    },
 
     // ===== ARCHER =====
     {
@@ -103,6 +110,13 @@
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Эльф-Лучник в мантии', en: 'High Elf Mantle Archer', es: 'Elfo Arquero con Manto', de: 'Hochelfen-Bogenschütze', fr: 'Haut-Elfe en Manteau', pt: 'Elfo Arqueiro de Manto', zh: '精灵长袍射手', ja: 'ハイエルフの弓使い' },
       desc: { ru: 'Колоссальный премиум-образ: благородный лесной эльф в золотой мантии с венцом и руническим луком!', en: 'Mythic transformation: noble high elf in emerald-gold mantle robe with leaf crown & rune bow!' }
+    },
+    {
+      id: 'archer_samurai', role: 'archer', tier: 'premium',
+      sprite: 'assets/skins/archer-samurai.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#ff6e5c', style: 'crown' },
+      priceCoins: null, priceEur: '2.99',
+      names: { ru: 'Самурай-Лучник Сёгуна', en: 'Shogun Samurai Archer', es: 'Arquero Samurái Shogun', de: 'Shogun-Samurai-Schütze', fr: 'Archer Samouraï Shogun', pt: 'Arqueiro Samurai Shogun', zh: '幕府武士弓箭手', ja: '将軍侍の弓使い' },
+      desc: { ru: 'Колоссальный премиум-образ: алый шлем кабуто с золотым полумесяцем, доспехи и японский лук юми!', en: 'Mythic transformation: crimson kabuto helm with gold crescent, lamellar armor & Japanese yumi bow!' }
     },
 
     // ===== ENGINEER =====
@@ -141,6 +155,13 @@
       names: { ru: 'Стимпанк-Экзокостюм', en: 'Steampunk Mech Engineer', es: 'Ingeniero Exotraje Vapor', de: 'Steampunk-Mech-Ingenieur', fr: 'Ingénieur Exosquelette', pt: 'Engenheiro Steampunk', zh: '蒸汽朋克机甲师', ja: 'スチームパンク装甲技師' },
       desc: { ru: 'Колоссальный премиум-образ: латунная мех-броня, паровые трубы, реактор и мега-бур!', en: 'Mythic transformation: riveted brass exosuit armor, twin smokestacks, reactor core & mega-drill!' }
     },
+    {
+      id: 'engineer_astronaut', role: 'engineer', tier: 'premium',
+      sprite: 'assets/skins/engineer-astronaut.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#7eeeff', style: 'stars' },
+      priceCoins: null, priceEur: '2.99',
+      names: { ru: 'Космический Первопроходец', en: 'Retro Space Astronaut', es: 'Ingeniero Astronauta', de: 'Weltraum-Ingenieur', fr: 'Ingénieur Astronaute', pt: 'Engenheiro Astronauta', zh: '星际宇航工程师', ja: '宇宙飛行士エンジニア' },
+      desc: { ru: 'Колоссальный премиум-образ: ретро-скафандр со стеклянным куполом, реактивный ранец и плазма-бур!', en: 'Mythic transformation: retro spacesuit with glass bubble helmet, rocket jetpack & plasma drill!' }
+    },
 
     // ===== ALLIES (RAVEN, WOODSMAN, HERMIT) =====
     {
@@ -163,6 +184,13 @@
       names: { ru: 'Золотой Феникс-Ворон', en: 'Golden Phoenix Raven', es: 'Cuervo Fénix Dorado', de: 'Goldener Phönix-Rabe', fr: 'Corbeau Phénix Doré', pt: 'Corvo Fênix Dourado', zh: '黄金凤凰鸦', ja: '黄金フェニックス' },
       desc: { ru: 'Колоссальный премиум-образ: огненно-золотой феникс с солнечным гербом и короной-хохолком!', en: 'Mythic transformation: blazing golden phoenix figurine with sun-crest wings & head crest!' }
     },
+    {
+      id: 'raven_mech', role: 'raven', tier: 'premium',
+      sprite: 'assets/skins/raven-mech.png', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#8ad4ff', style: 'crystal' },
+      priceCoins: null, priceEur: '2.49',
+      names: { ru: 'Механический Ворон', en: 'Clockwork Automaton Raven', es: 'Cuervo Mecánico', de: 'Uhrwerk-Rabe', fr: 'Corbeau Mécanique', pt: 'Corvo Mecânico', zh: '发条机械乌鸦', ja: 'からくり機械カラス' },
+      desc: { ru: 'Колоссальный премиум-образ: латунный стимпанк-автоматон с шестерёнками, ключом завода и сапфировым глазом!', en: 'Mythic transformation: antique brass clockwork raven with wing gears, winding key & sapphire eye!' }
+    },
 
     {
       id: 'woodsman_classic', role: 'woodsman', tier: 'classic',
@@ -184,6 +212,13 @@
       names: { ru: 'Древний Дух Леса', en: 'Ancient Crystal Spirit', es: 'Espíritu Ancestral', de: 'Uralter Kristallgeist', fr: 'Esprit Ancien de Cristal', pt: 'Espírito Ancestral', zh: '远古水晶林灵', ja: '古の水晶精霊' },
       desc: { ru: 'Колоссальный премиум-образ: корона с бирюзовыми кристаллами, рога из желудей, корзина самоцветов и фонарик!', en: 'Mythic transformation: mossy crystal crown, golden acorn antlers, crystal basket & lantern!' }
     },
+    {
+      id: 'woodsman_mushroom', role: 'woodsman', tier: 'premium',
+      sprite: 'assets/skins/woodsman-mushroom.png', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ff7a6b', style: 'leaves' },
+      priceCoins: null, priceEur: '2.49',
+      names: { ru: 'Король Мухоморов', en: 'Mushroom King Woodsman', es: 'Rey Champiñón', de: 'Pilzkönig-Waldgeist', fr: 'Roi Champignon', pt: 'Rei Cogumelo', zh: '蘑菇之王精灵', ja: 'キノコ王の森人' },
+      desc: { ru: 'Колоссальный премиум-образ: гигантская шляпа-мухомор с короной, бархатная мантия и корзина волшебных грибов!', en: 'Mythic transformation: giant crowned toadstool cap, royal velvet cloak & glowing mushroom basket!' }
+    },
 
     {
       id: 'hermit_classic', role: 'hermit', tier: 'classic',
@@ -204,6 +239,20 @@
       priceCoins: null, priceEur: '1.99',
       names: { ru: 'Звёздный Архимаг', en: 'Celestial Archmage', es: 'Archimago Celestial', de: 'Sternen-Erzmagier', fr: 'Archimage Céleste', pt: 'Arquimago Celestial', zh: '星界大法师', ja: '星界の大魔導士' },
       desc: { ru: 'Колоссальный премиум-образ: остроконечная шляпа мага, мантия созвездий и парящий золотой фонарь над посохом!', en: 'Mythic transformation: pointed starry wizard hat, constellation cloak & floating golden lantern!' }
+    },
+    {
+      id: 'hermit_druid', role: 'hermit', tier: 'premium',
+      sprite: 'assets/skins/hermit-druid.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#6effa6', style: 'leaves' },
+      priceCoins: null, priceEur: '2.99',
+      names: { ru: 'Древний Друид Дуба', en: 'Ancient Oak Druid', es: 'Druida del Roble', de: 'Uralter Eichendruide', fr: 'Druide du Chêne', pt: 'Druida do Carvalho', zh: '远古橡树德鲁伊', ja: '古の樫のドルイド' },
+      desc: { ru: 'Колоссальный премиум-образ: корона из золотых оленьих рогов, сова на плече и посох с цветущим кристаллом!', en: 'Mythic transformation: golden stag-antler crown, carved owl on shoulder & blooming crystal staff!' }
+    },
+    {
+      id: 'hermit_frostking', role: 'hermit', tier: 'premium',
+      sprite: 'assets/skins/hermit-frostking.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#9eeeff', style: 'frost' },
+      priceCoins: null, priceEur: '2.99',
+      names: { ru: 'Ледяной Волхв Севера', en: 'Frost Sage King', es: 'Rey Sabio Helado', de: 'Eis-Erzmagier', fr: 'Roi Sage des Glaces', pt: 'Rei Sábio Gélido', zh: '北境冰霜法王', ja: '北の氷霜賢王' },
+      desc: { ru: 'Колоссальный премиум-образ: ледяная корона с сапфиром, меховая мантия со снежинками и скипетр из алмазного льда!', en: 'Mythic transformation: sapphire ice crown, fur-trimmed snowflake mantle & glacial diamond scepter!' }
     }
   ];
 
@@ -214,13 +263,13 @@
       eyebrow: '✨ 120 / 1000 / 2500 🪙 за игры · Эпические Премиум-образы 👑',
       gamesLabel: 'Партий: {n}',
       earnHint: 'Зарабатывайте монеты 🪙 в игре: +10 за партию (мин. 12 игр на 1-й скин), +2 за кристалл, +5 за победу, +5 за онлайн!',
-      bundleTitle: '👑 Набор «Легенды Муталесья» — ВСЕ 6 колоссальных Премиум-скинов',
-      bundleSub: 'Эльф-Лучник в мантии, Стимпанк-Инженер, Драконья Свинка-Рыцарь, Архимаг, Феникс и Дух Леса + 1000 🪙',
-      bundleBtn: 'Открыть всё · €6.99',
-      bundleOwned: '👑 Вся легендарная коллекция открыта!',
+      bundleTitle: '👑 Набор «Легенды Муталесья» — ВСЕ 13 колоссальных Премиум-скинов',
+      bundleSub: 'Эльф-Лучник, Самурай, Стимпанк, Астронавт, Дракон, Пират, Архимаг, Друид, Ледяной Волхв, Феникс, Мех-Ворон, Дух Леса и Король Мухоморов + 1000 🪙',
+      bundleBtn: 'Открыть всё · €9.99',
+      bundleOwned: '👑 Все 13 легендарных образов открыты!',
       promoPh: 'Промокод (для теста: FOREST2026 или COINS2500)',
       promoBtn: 'Активировать',
-      promoOk: '🎉 Промокод активирован! Открыты все 6 Премиум-скинов + 1000 🪙!',
+      promoOk: '🎉 Промокод активирован! Открыты все 13 Премиум-скинов + 1000 🪙!',
       promoCoins: '🎉 +2500 🪙 добавлено в кошелёк!',
       promoBad: 'Промокод не найден. Для теста используйте FOREST2026 или COINS2500.',
       tagClassic: 'Классика',
@@ -245,13 +294,13 @@
       eyebrow: '✨ 120 / 1000 / 2500 🪙 via Gameplay · Mythic Premium 👑',
       gamesLabel: 'Games: {n}',
       earnHint: 'Earn 🪙 by playing: +10 per match (~12 games for your 1st skin), +2 per crystal, +5 win bonus, +5 online!',
-      bundleTitle: '👑 Legends of Mutalesye Pack — ALL 6 Mythic Premium Skins',
-      bundleSub: 'High Elf Archer, Steampunk Mech Engineer, Dragon Knight Piglet, Archmage, Phoenix & Forest Spirit + 1000 🪙',
-      bundleBtn: 'Unlock All · €6.99',
-      bundleOwned: '👑 Complete Mythic Collection Unlocked!',
+      bundleTitle: '👑 Legends of Mutalesye Pack — ALL 13 Mythic Premium Skins',
+      bundleSub: 'High Elf, Samurai, Steampunk, Astronaut, Dragon Knight, Pirate, Archmage, Druid, Frost King, Phoenix, Clockwork Raven, Spirit & Mushroom King + 1000 🪙',
+      bundleBtn: 'Unlock All · €9.99',
+      bundleOwned: '👑 All 13 Mythic Skins Unlocked!',
       promoPh: 'Promo code (test: FOREST2026 or COINS2500)',
       promoBtn: 'Redeem',
-      promoOk: '🎉 Redeemed! All 6 Mythic Premium Skins + 1000 🪙 unlocked!',
+      promoOk: '🎉 Redeemed! All 13 Mythic Premium Skins + 1000 🪙 unlocked!',
       promoCoins: '🎉 +2500 🪙 added to your wallet!',
       promoBad: 'Invalid code. Try FOREST2026 or COINS2500 to test!',
       tagClassic: 'Classic',
@@ -275,11 +324,11 @@
       eyebrow: '✨ 120 / 1000 / 2500 🪙 jugando · Skins Míticos Premium 👑',
       gamesLabel: 'Partidas: {n}',
       earnHint: 'Gana 🪙 jugando: +10 por partida (mín. 12 partidas), +2 por cristal, +5 victoria, +5 online.',
-      bundleTitle: '👑 Pack Leyendas — TODOS los 6 Skins Míticos Premium',
-      bundleSub: 'Elfo Arquero, Ingeniero Steampunk, Cerdito Dragón, Archimago, Fénix y Espíritu + 1000 🪙',
-      bundleBtn: 'Desbloquear todo · €6.99', bundleOwned: '👑 ¡Colección mítica completa!',
+      bundleTitle: '👑 Pack Leyendas — TODOS los 13 Skins Míticos Premium',
+      bundleSub: 'Elfo, Samurái, Steampunk, Astronauta, Dragón, Pirata, Archimago, Druida, Rey Helado, Fénix, Cuervo Mecánico, Espíritu y Rey Champiñón + 1000 🪙',
+      bundleBtn: 'Desbloquear todo · €9.99', bundleOwned: '👑 ¡Los 13 skins míticos desbloqueados!',
       promoPh: 'Código promo (FOREST2026 o COINS2500)', promoBtn: 'Canjear',
-      promoOk: '🎉 ¡6 Skins Míticos + 1000 🪙 desbloqueados!', promoCoins: '🎉 ¡+2500 🪙 añadidos!',
+      promoOk: '🎉 ¡13 Skins Míticos + 1000 🪙 desbloqueados!', promoCoins: '🎉 ¡+2500 🪙 añadidos!',
       promoBad: 'Código no válido. Usa FOREST2026 o COINS2500.',
       tagClassic: 'Clásico', tagFree: 'Básico · 120 🪙', tagAdvanced: 'Detallado · 1000 🪙',
       tagMaster: 'Maestro · 2500 🪙', tagPremium: 'Premium 👑',
