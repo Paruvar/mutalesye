@@ -172,10 +172,10 @@
     },
     {
       id: 'raven_snow', role: 'raven', tier: 'free',
-      sprite: 'assets/figures/raven.webp', filter: 'saturate(0.28) brightness(1.36) contrast(1.06)', aura: { color: '#c4f2ff', style: 'frost' },
+      sprite: 'assets/skins/raven-snow.png', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#c4f2ff', style: 'frost' },
       priceCoins: 120, priceEur: null,
-      names: { ru: 'Снежный Ворон', en: 'Snowy Raven', es: 'Cuervo Niveo', de: 'Schnee-Rabe', fr: 'Corbeau des Neiges', pt: 'Corvo Nevado', zh: '雪羽乌鸦', ja: '白雪のカラス' },
-      desc: { ru: 'Серебристо-полярное оперение и морозный шлейф (~12 игр).', en: 'Silver-arctic plumage & frost trail (~12 games).' }
+      names: { ru: 'Снежный Ворон', en: 'Snowy Scarf Raven', es: 'Cuervo Niveo', de: 'Schnee-Rabe', fr: 'Corbeau des Neiges', pt: 'Corvo Nevado', zh: '雪羽围巾乌鸦', ja: '白雪マフラーカラス' },
+      desc: { ru: 'Белоснежное оперение со снежинками на крыле и уютный красный шарфик (~12 игр).', en: 'Snow-white plumage with wing snowflakes & cozy crimson winter scarf (~12 games).' }
     },
     {
       id: 'raven_phoenix', role: 'raven', tier: 'premium',
@@ -200,10 +200,10 @@
     },
     {
       id: 'woodsman_amber', role: 'woodsman', tier: 'free',
-      sprite: 'assets/figures/woodsman.webp', filter: 'sepia(0.45) saturate(1.42) brightness(1.06)', aura: { color: '#ffd066', style: 'leaves' },
+      sprite: 'assets/skins/woodsman-amber.png', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ffd066', style: 'leaves' },
       priceCoins: 120, priceEur: null,
-      names: { ru: 'Янтарный Лесовичок', en: 'Amber Woodsman', es: 'Duende Ámbar', de: 'Bernstein-Waldgeist', fr: 'Lutin d’Ambre', pt: 'Duende Âmbar', zh: '琥珀精灵', ja: '琥珀の森人' },
-      desc: { ru: 'Тёплая осенняя древесина и золотой листопад (~12 игр).', en: 'Warm amber autumn tone & golden leaves (~12 games).' }
+      names: { ru: 'Янтарный Лесовичок', en: 'Amber Acorn Woodsman', es: 'Duende Ámbar', de: 'Bernstein-Waldgeist', fr: 'Lutin d’Ambre', pt: 'Duende Âmbar', zh: '琥珀橡果精灵', ja: '琥珀どんぐり森人' },
+      desc: { ru: 'Осенний янтарный капюшон с золотым жёлудем, бордовый кафтан и корзина шишек (~12 игр).', en: 'Burnt-amber autumn hood with golden acorn, burgundy coat & pinecone basket (~12 games).' }
     },
     {
       id: 'woodsman_spirit', role: 'woodsman', tier: 'premium',
@@ -228,10 +228,10 @@
     },
     {
       id: 'hermit_autumn', role: 'hermit', tier: 'free',
-      sprite: 'assets/figures/hermit.webp', filter: 'sepia(0.42) saturate(1.38) brightness(1.05)', aura: { color: '#ffe08a', style: 'leaves' },
+      sprite: 'assets/skins/hermit-autumn.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#ffe08a', style: 'leaves' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Золотой Отшельник', en: 'Golden Autumn Hermit', es: 'Ermitaño Dorado', de: 'Goldener Eremit', fr: 'Ermite Doré', pt: 'Eremita Dourado', zh: '金秋隐士', ja: '黄金の隠者' },
-      desc: { ru: 'Тёплая золотистая мантия без изменения черт лица (~12 игр).', en: 'Warm golden autumn robes with natural carved face (~12 games).' }
+      desc: { ru: 'Ало-золотая осенняя шляпа с кленовыми листьями и вышитая терракотовая мантия (~12 игр).', en: 'Crimson-gold maple-leaf wide hat & embroidered amber-terracotta autumn mantle (~12 games).' }
     },
     {
       id: 'hermit_archmage', role: 'hermit', tier: 'premium',
