@@ -1053,6 +1053,31 @@
           }
           ctx.restore();
         }
+        // Skin cosmetic aura (golden crown sparks, frost diamonds, leaves, amethyst shards)
+        if(lead.skinAura && !lead.skillReady){
+          const spulse = 0.5 + 0.5 * Math.sin(time * 0.0036);
+          const sc = lead.skinAura.color || '#ffe49c';
+          ctx.save();
+          ctx.strokeStyle = sc;
+          ctx.fillStyle = sc;
+          ctx.globalAlpha = 0.24 + spulse * 0.24;
+          ctx.lineWidth = Math.max(1.5, s * 0.022);
+          ctx.beginPath();
+          ctx.ellipse(cx, anchorY - s * 0.02, s * (0.29 + spulse * 0.03), s * (0.105 + spulse * 0.015), 0, 0, Math.PI * 2);
+          ctx.stroke();
+          for(let sp = 0; sp < 2; sp++){
+            const ang = time * 0.0022 + sp * Math.PI;
+            const sx = cx + Math.cos(ang) * s * 0.31;
+            const sy = anchorY - s * 0.42 + Math.sin(ang * 1.3) * s * 0.14;
+            const sr = Math.max(1.6, s * 0.026);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - sr * 1.4); ctx.lineTo(sx + sr * 0.75, sy);
+            ctx.lineTo(sx, sy + sr * 1.4); ctx.lineTo(sx - sr * 0.75, sy);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
         const character=this.image(lead.sprite);
         if(character || !this.gl){
           ctx.beginPath();ctx.ellipse(cx+s*.015,anchorY+s*.01,s*.30,s*.101,0,0,2*Math.PI);
@@ -1060,7 +1085,16 @@
           ctx.beginPath();ctx.ellipse(cx,anchorY-s*.014,s*.251,s*.086,0,0,2*Math.PI);
           ctx.fillStyle=lead.color||"#af9856";ctx.fill();
           ctx.strokeStyle=lead.selected?"#ffedac":"rgba(41,39,25,.9)";ctx.lineWidth=Math.max(1.4,s*.029);ctx.stroke();
-          if(character)ctx.drawImage(character,cx-edge*.5,anchorY-edge*.91-(step?.hop||0),edge,edge);
+          if(character){
+            if(lead.skinFilter){
+              ctx.save();
+              ctx.filter=lead.skinFilter;
+              ctx.drawImage(character,cx-edge*.5,anchorY-edge*.91-(step?.hop||0),edge,edge);
+              ctx.restore();
+            } else {
+              ctx.drawImage(character,cx-edge*.5,anchorY-edge*.91-(step?.hop||0),edge,edge);
+            }
+          }
           else {
             ctx.beginPath();ctx.arc(cx,anchorY-s*.23,s*.22,0,Math.PI*2);ctx.fillStyle=lead.color||gold;ctx.fill();
             ctx.strokeStyle="#2c3324";ctx.lineWidth=Math.max(1,s*.03);ctx.stroke();

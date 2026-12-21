@@ -3,7 +3,26 @@
   const data = window.MUTALESYE_DATA, game = window.ForestGame;
   const $ = id => document.getElementById(id);
   const cards = new Map(data.tiles.map(c => [c.id, c]));
-  const figure = role => 'assets/figures/' + role + '.webp';
+  const figure = (role, skinId = null) => {
+    const sk = window.MutalesyeSkins?.getSkin(role, skinId);
+    return sk ? sk.sprite : ('assets/figures/' + role + '.webp');
+  };
+  function heroSkin(hero) {
+    if (!hero) return { sprite: 'assets/figures/pig.webp', filter: '', aura: null };
+    const sk = window.MutalesyeSkins?.getSkin(hero.role, hero.skinId || null);
+    return sk || { sprite: 'assets/figures/' + hero.role + '.webp', filter: '', aura: null };
+  }
+  function applyEquippedSkins(st) {
+    if (!st || !window.MutalesyeSkins) return;
+    const isOnline = window.MutalesyeOnline?.isActive();
+    const mySeat = isOnline ? window.MutalesyeOnline.getMySeat() : -1;
+    st.players.forEach((pl, idx) => {
+      if (isOnline && idx !== mySeat) return;
+      pl.heroes.forEach(h => {
+        h.skinId = window.MutalesyeSkins.getEquippedId(h.role);
+      });
+    });
+  }
   const saves = window.ForestSaves;
   const dialog = $('dialog'), body = $('dialogBody');
   const T = (key, params, fallback) => {
@@ -506,6 +525,7 @@
     e.preventDefault(); dismiss();
     partyName = $('sessionName').value.trim() || saves.defaultName(); activeSlot = null;
     state = game.create({ players: names.slice(0, count), size: Number($('mapSize').value) }, data.tiles);
+    applyEquippedSkins(state);
     heroIndex = 0; mode = 'move'; save(); showGame();
   };
 
@@ -551,6 +571,10 @@
       dismiss();
       window.MutalesyeDice3D?.openModal();
     });
+    const skinsBtn = window.MutalesyeSkins ? button('✨ ' + window.MutalesyeSkins.t('title'), 'secondary', () => {
+      dismiss();
+      window.MutalesyeSkins.openModal();
+    }) : null;
     if (window.MutalesyeOnline?.isActive()) {
       list.append(button('🌐 ' + window.MutalesyeOnline.t('roomStatusTitle', { code: window.MutalesyeOnline.getRoomCode() }), 'secondary', () => {
         dismiss();
@@ -560,6 +584,7 @@
     list.append(
       button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint),
       audioBtn,
+      ...(skinsBtn ? [skinsBtn] : []),
       diceBtn,
       button('📂 ' + T('mySaves'), 'secondary', () => showLibrary()),
       bookLink('📖 ' + T('rulesAndControls'), 'start', 'secondary book-link'),
@@ -609,9 +634,11 @@
     }
     state.players.forEach(p => p.heroes.forEach((h, i) => {
       const ab = heroAbilityReady(p, h, i);
+      const sk = heroSkin(h);
       cells[toGrid(state.tiles[h.pos])].pieces.push({
         color: p.color, selected: !state.finished && p.id === state.active && i === heroIndex,
-        label: heroLabel(h) + ' · ' + p.name, role: h.role, sprite: figure(h.role), cargo: h.cargo,
+        label: heroLabel(h) + ' · ' + p.name, role: h.role, sprite: sk.sprite,
+        skinFilter: sk.filter || '', skinAura: sk.aura || null, cargo: h.cargo,
         skillReady: !!ab, skillColor: ab?.color
       });
     }));
@@ -691,6 +718,9 @@
     mode = 'move'; save(); render();
     const heroNowGrid = toGrid(state.tiles[activeHero.pos]);
     const delivered = activePlayer.score > prevScore || activePlayer.scrolls > prevScrolls;
+    if (activePlayer.score > prevScore) {
+      window.MutalesyeSkins?.awardCrystal();
+    }
     if (delivered) {
       window.ForestAudio?.deliver();
       showTvBanner('🏕️', T('deliveredTitle'), state.lastEvent, 'good');
@@ -725,6 +755,13 @@
   }
 
   function showWinners() {
+    if (state && !state._coinsAwarded) {
+      state._coinsAwarded = true;
+      const isOnline = !!window.MutalesyeOnline?.isActive();
+      const mySeat = isOnline ? window.MutalesyeOnline.getMySeat() : 0;
+      const won = !isOnline || (Array.isArray(state.winners) && state.winners.includes(mySeat));
+      window.MutalesyeSkins?.awardMatchComplete({ won, online: isOnline });
+    }
     window.ForestAudio?.victory();
     openDialog(T('winnersBtn'));
     dialog.classList.add('has-banner');
@@ -785,7 +822,10 @@
     const p = state.players[state.active], h = p.heroes[heroIndex];
     openDialog(T('heroActionsTitle'));
     const head = el('div', 'hero-dialog-head');
-    head.append(art(figure(h.role), heroLabel(h)));
+    const hSk = heroSkin(h);
+    const hImg = art(hSk.sprite, heroLabel(h));
+    if (hSk.filter) hImg.style.filter = hSk.filter;
+    head.append(hImg);
     const headCopy = el('div');
     headCopy.append(el('div', 'eyebrow', p.name), el('h2', '', heroLabel(h)), el('p', '', game.heroRule(h.role)));
     head.append(headCopy);
@@ -850,7 +890,10 @@
       b.onpointerenter = e => { if (e.pointerType !== 'touch') showSkillTip(item.role); }; b.onpointerleave = deferHideTip;
       b.onfocus = () => showSkillTip(item.role); b.onblur = deferHideTip;
       const avatar = el('span', 'hero-avatar');
-      avatar.append(art(figure(item.role), hNm));
+      const itemSk = heroSkin(item);
+      const avImg = art(itemSk.sprite, hNm);
+      if (itemSk.filter) avImg.style.filter = itemSk.filter;
+      avatar.append(avImg);
       if (item.scroll) { const mark = el('span', 'scroll-badge', '📜'); mark.setAttribute('aria-label', T('scrollWord')); avatar.append(mark); }
       if (item.cargo === 'herb') { const badge = art('assets/herb-bag.svg', T('herbBag')); badge.className = 'herb-badge'; avatar.append(badge); }
       if (item.delay || (item.cargo && item.cargo !== 'herb')) avatar.append(el('small', 'token-status', item.delay ? '🕳️' : '💎'));
@@ -912,6 +955,7 @@
       dismiss();
       if (isHost) {
         state = game.create({ players: playersNames, size: mapSize }, data.tiles);
+        applyEquippedSkins(state);
         partyName = '🌐 ' + T('title') + ' · ' + roomCode;
         heroIndex = 0;
         activeSlot = null;
@@ -921,6 +965,7 @@
         return state;
       }
       state = initialState;
+      applyEquippedSkins(state);
       partyName = pName || ('🌐 ' + T('title') + ' · ' + roomCode);
       heroIndex = Math.min(Math.max(0, Number(initHero) || 0), state.players[state.active].heroes.length - 1);
       activeSlot = null;
@@ -964,6 +1009,14 @@
     },
     getLocalState: () => ({ state, heroIndex, partyName }),
     onStatusChange: () => { if (state) render(); }
+  });
+
+  window.addEventListener('mutalesye:skinschange', () => {
+    if (!state) return;
+    applyEquippedSkins(state);
+    save();
+    render();
+    if (myTurn()) syncOnline(null);
   });
 
   showResume();
