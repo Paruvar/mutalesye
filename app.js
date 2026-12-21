@@ -64,6 +64,7 @@
   function hideSkillTip() { clearTimeout(tipTimer); skillTip.hidden = true; }
   function showSkillTip(role) {
     clearTimeout(tipTimer);
+    if (window.innerWidth <= 767) { hideSkillTip(); return; }
     if (!role || !state || dialog.open) { hideSkillTip(); return; }
     skillTip.replaceChildren(skillRow(role, game.heroRule(role))); skillTip.hidden = false;
   }
@@ -458,26 +459,27 @@
       onCell: chooseCell,
       onHover: () => { hideSkillTip(); },
       getInsets: () => {
-        const isMobile = window.innerWidth <= 767;
+        const isMobilePortrait = window.innerWidth <= 767 && window.innerHeight > 500;
         const partyEl = document.querySelector('.party.hud');
+        const dockEl = document.querySelector('.field-dock');
         const headEl = document.querySelector('.map-head');
         const ordersEl = document.querySelector('.orders');
-        const headBottom = headEl ? headEl.getBoundingClientRect().bottom : 64;
-        if (isMobile) {
-          const partyTop = partyEl ? partyEl.getBoundingClientRect().top : window.innerHeight - 160;
+        const headBottom = headEl ? headEl.getBoundingClientRect().bottom : 56;
+        if (isMobilePortrait) {
+          const dockTop = dockEl ? dockEl.getBoundingClientRect().top : (partyEl ? partyEl.getBoundingClientRect().top : window.innerHeight - 180);
           return {
             left: 10, right: 48,
             top: headBottom + 8,
-            bottom: Math.max(20, window.innerHeight - partyTop + 10)
+            bottom: Math.max(20, window.innerHeight - dockTop + 10)
           };
         }
         const partyRight = partyEl ? partyEl.getBoundingClientRect().right : 12;
         const ordersTop = ordersEl ? ordersEl.getBoundingClientRect().top : window.innerHeight - 72;
         return {
           left: Math.min(Math.max(12, partyRight + 16), window.innerWidth * 0.34),
-          right: 76,
-          top: headBottom + 12,
-          bottom: Math.max(16, window.innerHeight - ordersTop + 14)
+          right: window.innerHeight <= 500 ? 52 : 76,
+          top: headBottom + 10,
+          bottom: Math.max(16, window.innerHeight - ordersTop + 12)
         };
       },
       onViewChange: view => {
