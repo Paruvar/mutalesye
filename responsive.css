@@ -277,11 +277,17 @@ button,
     gap: 8px !important;
     justify-content: space-between !important;
   }
-  .start-row .primary {
+  .start-row .primary,
+  .start-row .ol-lobby-btn {
     width: 100% !important;
-    min-height: 48px !important;
+    min-height: 46px !important;
     justify-content: center !important;
-    font-size: 1.02rem !important;
+    font-size: 0.98rem !important;
+  }
+  .ol-pill {
+    min-height: 36px !important;
+    padding: 3px 7px !important;
+    font-size: 0.70rem !important;
   }
   .start-row .textbtn {
     min-height: 40px !important;
