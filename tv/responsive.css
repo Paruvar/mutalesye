@@ -601,11 +601,11 @@ button,
 
   /* Rules & 3D Dice Modal — Ultra-clean compact header + horizontal 3-tab bar */
   .rg-overlay {
-    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)) !important;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
   }
   .rg-shell {
     width: 100% !important;
-    max-height: 96dvh !important;
+    max-height: calc(100dvh - 12px) !important;
     border-radius: 16px !important;
   }
   .rg-head,
@@ -772,8 +772,8 @@ button,
   }
 }
 
-/* --- 6. Mobile Landscape (short screen <= 500px height) --- */
-@media (max-height: 500px) and (orientation: landscape) {
+/* --- 6. Mobile Landscape (short screen <= 540px height, incl. iPhone Safari ~290px viewport) --- */
+@media (max-height: 540px) and (orientation: landscape) {
   #table .map-head {
     top: max(6px, env(safe-area-inset-top)) !important;
     left: max(8px, env(safe-area-inset-left)) !important;
@@ -887,5 +887,160 @@ button,
   #table .navigation button {
     width: 34px !important;
     height: 34px !important;
+  }
+
+  /* Full-Screen Scrollable Rules, 3D Dice & Online Modals in Short Landscape (iPhone Safari safe!) */
+  .rg-overlay,
+  .ol-overlay {
+    padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+    align-items: stretch !important;
+  }
+  .rg-shell {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 14px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    display: block !important;
+  }
+  .rg-head,
+  .rg-head-illustrated {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5 !important;
+    min-height: 0 !important;
+    padding: 6px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  .rg-eyebrow {
+    display: none !important;
+  }
+  .rg-head h2 {
+    font-size: 1.02rem !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rg-atlas-btn,
+  .rg-close-btn {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    font-size: 0.78rem !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+  }
+  .rg-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 6px 12px !important;
+  }
+  .rg-tab {
+    flex: none !important;
+    min-height: 34px !important;
+    padding: 4px 8px !important;
+    font-size: 0.78rem !important;
+    border-radius: 9px !important;
+  }
+  .rg-player {
+    padding: 7px 12px !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+  }
+  .rg-play-all {
+    min-height: 34px !important;
+    padding: 5px 12px !important;
+    font-size: 0.80rem !important;
+    width: auto !important;
+  }
+  .rg-grid {
+    overflow: visible !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 10px 12px 16px !important;
+    gap: 10px !important;
+  }
+  .rg-grid:has(.d3-widget) {
+    display: block !important;
+  }
+  .rg-grid > div:has(.d3-widget) {
+    grid-column: 1 / -1 !important;
+  }
+  .rg-card {
+    padding: 10px 12px !important;
+    gap: 6px !important;
+  }
+  .rg-card h3 {
+    font-size: 0.94rem !important;
+  }
+  .rg-summary,
+  .rg-bullets li {
+    font-size: 0.82rem !important;
+  }
+
+  /* 3D Dice side-by-side compact layout in landscape (fits completely without scroll!) */
+  .d3-widget {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    border-radius: 12px !important;
+  }
+  .d3-modes {
+    gap: 5px !important;
+  }
+  .d3-mode-btn {
+    padding: 4px 9px !important;
+    min-height: 28px !important;
+    font-size: 0.74rem !important;
+  }
+  .d3-stage-wrap {
+    flex-wrap: nowrap !important;
+    gap: 18px !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  .d3-scene {
+    width: 96px !important;
+    height: 96px !important;
+    flex: none !important;
+    transform: scale(0.84);
+    transform-origin: center;
+  }
+  .d3-roll-btn {
+    min-height: 36px !important;
+    padding: 6px 14px !important;
+    font-size: 0.86rem !important;
+  }
+  .d3-result {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Online Modal & Native Dialogs in short landscape */
+  .ol-shell {
+    width: min(620px, 100%) !important;
+    max-height: 100% !important;
+    border-radius: 14px !important;
+  }
+  .ol-head {
+    padding: 8px 14px !important;
+  }
+  .ol-eyebrow {
+    display: none !important;
+  }
+  .ol-head h2 {
+    font-size: 1.05rem !important;
+  }
+  .ol-body {
+    padding: 10px 14px 14px !important;
+    gap: 8px !important;
+  }
+  dialog,
+  dialog.discovery {
+    max-height: calc(100dvh - 12px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
   }
 }
