@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const tiles=MUTALESYE_DATA.tiles;
+  const cName = c => window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardTitle(c) : c.title;
+  const tUI = (k, fb) => window.MutalesyeI18n ? (window.MutalesyeI18n.t(k) !== k ? window.MutalesyeI18n.t(k) : fb) : fb;
   const {chapters,heroNotes}=FOREST_BOOK;
   const article=document.getElementById('article');
   const contents=document.querySelector('.contents');
@@ -60,11 +62,11 @@
     function refresh(){
       filter.search=q.value;filter.group=select.value;const norm=x=>x.toLowerCase().replace(/ё/g,'е');
       const term=norm(q.value.trim().replace(/^[№#]\s*/,'')),num=/^\d{1,3}$/.test(term)?Number(term):null;
-      const matches=tiles.filter(c=>(!filter.group||group(c)===filter.group) && (num!==null?Number(c.id)===num:norm(c.title+' '+ForestGame.rule(c)+' '+group(c)).includes(term)));
-      counter.textContent='Показано '+matches.length+' из '+tiles.length;grid.replaceChildren();
+      const matches=tiles.filter(c=>(!filter.group||group(c)===filter.group) && (num!==null?Number(c.id)===num:norm(c.title+' '+cName(c)+' '+ForestGame.rule(c)+' '+group(c)).includes(term)));
+      counter.textContent=matches.length+' / '+tiles.length;grid.replaceChildren();
       for(const c of matches){
         const a=link('card-'+c.id,'');a.className='entry';const pic=img(c.image,'');pic.loading='lazy';
-        a.append(pic,elem('small','№ '+c.id+' · '+group(c)),elem('strong',c.title));grid.append(a);
+        a.append(pic,elem('small','№ '+c.id+' · '+group(c)),elem('strong',cName(c)));grid.append(a);
       }
       if(!matches.length)grid.append(elem('p','С таким запросом карточек нет. Измените название, номер или действие.','empty'));
     }
@@ -122,10 +124,11 @@
     ];
   }
   function card(c){
-    title('№ '+c.id+' · '+c.title);
+    const ct = cName(c);
+    title('№ '+c.id+' · '+ct);
     const head=elem('div',null,'card-head'),intro=elem('div');
-    intro.append(elem('div','№ '+c.id+' · '+group(c),'rubric'),elem('h1',c.title),elem('p',ForestGame.rule(c),'lead'));
-    head.append(img(c.image,c.title),intro);article.append(head,elem('p',ForestScenes.line(c),'story'));
+    intro.append(elem('div','№ '+c.id+' · '+group(c),'rubric'),elem('h1',ct),elem('p',ForestGame.rule(c),'lead'));
+    head.append(img(c.image,ct),intro);article.append(head,elem('p',ForestScenes.line(c),'story'));
     for(const [t,p] of cardNotes(c))section(t,p);
     const note=elem('details',null,'book-note');note.append(elem('summary','Правило печатного издания V5'),elem('p',c.effect));
     const dirs=c.marking?.directions_deg_clockwise_from_north,arrow=['↑','↗','→','↘','↓','↙','←','↖'];

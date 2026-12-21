@@ -220,43 +220,61 @@
       .join('');
   }
 
+  const tvT = (k, fb) => {
+    if (window.MutalesyeI18n) {
+      const v = window.MutalesyeI18n.t('tv.' + k);
+      if (v !== 'tv.' + k) return v;
+    }
+    return fb;
+  };
+
   function updateHintBar() {
+    const rgModal = document.getElementById('rulesGuideModal');
+    const diceModal = document.getElementById('dice3dModal');
+    if ((rgModal && !rgModal.hidden) || (diceModal && !diceModal.hidden)) {
+      setHints([
+        ['▲▼◄►', tvT('hChooseBtn', 'Выбор кнопки')],
+        ['OK', tvT('hConfirm', 'Подтвердить')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hCloseWin', 'Закрыть окно')]
+      ]);
+      return;
+    }
     if (rulesOverlay && !rulesOverlay.hidden) {
       setHints([
-        ['▲▼◄►', 'Навигация / прокрутка'],
-        ['OK', 'Открыть'],
-        ['◀ Назад', 'Вернуться в игру']
+        ['▲▼◄►', tvT('hNavScroll', 'Навигация / прокрутка')],
+        ['OK', tvT('hOpen', 'Открыть')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hBackGame', 'Вернуться в игру')]
       ]);
       return;
     }
     if (isDialogOpen()) {
       setHints([
-        ['▲▼◄►', 'Выбор кнопки'],
-        ['OK', 'Подтвердить'],
-        ['◀ Назад', 'Закрыть окно']
+        ['▲▼◄►', tvT('hChooseBtn', 'Выбор кнопки')],
+        ['OK', tvT('hConfirm', 'Подтвердить')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hCloseWin', 'Закрыть окно')]
       ]);
       return;
     }
     if (!isPlaying()) {
       setHints([
-        ['▲▼◄►', 'Выбор'],
-        ['OK', 'Нажать'],
-        ['◀ Назад', 'Выход']
+        ['▲▼◄►', tvT('hChoose', 'Выбор')],
+        ['OK', tvT('hPress', 'Нажать')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hExit', 'Выход')]
       ]);
       return;
     }
     if (isBoardFocused()) {
       setHints([
-        ['▲▼◄►', 'Курсор по лесу'],
-        ['OK на клетку', 'Ход / Осмотр'],
-        ['OK на своего героя', 'Сменить героя и Меню'],
-        ['◀ Назад', 'Панель слева']
+        ['▲▼◄►', tvT('hCursor', 'Курсор по лесу')],
+        [tvT('hOkCell', 'OK на клетку'), tvT('hMoveInspect', 'Ход / Осмотр')],
+        [tvT('hOkHero', 'OK на своего героя'), tvT('hHeroMenu', 'Сменить героя и Меню')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hLeftPanel', 'Панель слева')]
       ]);
     } else {
       setHints([
-        ['▲▼◄►', 'Выбор героя / кнопки'],
-        ['OK', 'Применить'],
-        ['◀ Назад', 'Вернуться на карту']
+        ['▲▼◄►', tvT('hHeroBtn', 'Выбор героя / кнопки')],
+        ['OK', tvT('hApply', 'Применить')],
+        [tvT('hBackKey', '◀ Назад'), tvT('hBackMap', 'Вернуться на карту')]
       ]);
     }
   }
@@ -267,12 +285,28 @@
   rulesOverlay.hidden = true;
   rulesOverlay.innerHTML = `
     <div id="tvRulesHeader">
-      <strong>Муталесье · Правила и Атлас</strong>
-      <button type="button" id="tvRulesClose">◀ Вернуться в игру</button>
+      <strong id="tvRulesTitle">${tvT('rulesHeader', 'Муталесье · Правила и Атлас')}</strong>
+      <button type="button" id="tvRulesClose">${tvT('rulesBack', '◀ Вернуться в игру')}</button>
     </div>
-    <iframe id="tvRulesFrame" title="Правила и атлас Муталесья"></iframe>
+    <iframe id="tvRulesFrame" title="Rules & Atlas"></iframe>
   `;
   document.body.appendChild(rulesOverlay);
+
+  window.addEventListener('mutalesye:langchange', () => {
+    const rt = document.getElementById('tvRulesTitle');
+    const rc = document.getElementById('tvRulesClose');
+    if (rt) rt.textContent = tvT('rulesHeader', 'Муталесье · Правила и Атлас');
+    if (rc) rc.textContent = tvT('rulesBack', '◀ Вернуться в игру');
+    if (exitDialog) {
+      const h2 = exitDialog.querySelector('h2'), p = exitDialog.querySelector('p');
+      const c = document.getElementById('tvExitCancel'), y = document.getElementById('tvExitYes');
+      if (h2) h2.textContent = tvT('exitTitle', 'Выйти из Муталесья?');
+      if (p) p.textContent = tvT('exitDesc', 'Текущие партии автоматически сохраняются на устройстве.');
+      if (c) c.textContent = tvT('exitStay', 'Остаться');
+      if (y) y.textContent = tvT('exitLeave', 'Выйти');
+    }
+    updateHintBar();
+  });
 
   const rulesFrame = document.getElementById('tvRulesFrame');
   const rulesCloseBtn = document.getElementById('tvRulesClose');
@@ -427,11 +461,11 @@
       exitDialog.id = 'tvExitDialog';
       exitDialog.innerHTML = `
         <div class="dialog-body">
-          <h2>Выйти из Муталесья?</h2>
-          <p>Текущие партии автоматически сохраняются на устройстве.</p>
+          <h2>${tvT('exitTitle', 'Выйти из Муталесья?')}</h2>
+          <p>${tvT('exitDesc', 'Текущие партии автоматически сохраняются на устройстве.')}</p>
           <div class="dialog-foot">
-            <button type="button" class="secondary" id="tvExitCancel">Остаться</button>
-            <button type="button" class="primary" id="tvExitYes">Выйти</button>
+            <button type="button" class="secondary" id="tvExitCancel">${tvT('exitStay', 'Остаться')}</button>
+            <button type="button" class="primary" id="tvExitYes">${tvT('exitLeave', 'Выйти')}</button>
           </div>
         </div>
       `;
@@ -498,6 +532,32 @@
       } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
         e.preventDefault();
         moveSpatial(exitDialog, key, document.activeElement);
+      }
+      return;
+    }
+
+    // 1.5 Interactive Rules Guide or 3D Dice Modal
+    const diceModal = document.getElementById('dice3dModal');
+    if (diceModal && !diceModal.hidden) {
+      if (key === 'Back') {
+        e.preventDefault();
+        window.MutalesyeDice3D?.closeModal();
+        restorePrimaryFocus();
+      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+        e.preventDefault();
+        moveSpatial(diceModal, key, document.activeElement);
+      }
+      return;
+    }
+    const rgModal = document.getElementById('rulesGuideModal');
+    if (rgModal && !rgModal.hidden) {
+      if (key === 'Back') {
+        e.preventDefault();
+        window.MutalesyeRulesGuide?.close();
+        restorePrimaryFocus();
+      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+        e.preventDefault();
+        moveSpatial(rgModal, key, document.activeElement);
       }
       return;
     }

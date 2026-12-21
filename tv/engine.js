@@ -6,6 +6,15 @@
   const layouts = {117: [11, 11], 200: [15, 14], 220: [16, 14], 300: [18, 17]};
   const colors = ['#eab753', '#e78070', '#85be8b', '#d2d6e6', '#77b8d0', '#b797dc', '#eb93bd', '#9da8ff'];
   const roleNames = {pig: 'Свинка', archer: 'Лучник', engineer: 'Инженер', woodsman: 'Лесовичок', raven: 'Ворон-проводник', hermit: 'Лесной отшельник'};
+  const tr = (key, params, fallback) => {
+    if (global.MutalesyeI18n) {
+      const res = global.MutalesyeI18n.t(key, params);
+      if (res !== key) return res;
+    }
+    if (!params) return fallback || key;
+    return (fallback || key).replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : '{' + k + '}'));
+  };
+  const hName = h => roleNames[h.role] || h.name;
   const safeKinds = new Set(['camp', 'fortress', 'sanctuary', 'shelter']);
   const jumpKinds = new Set(['direction', 'slide', 'launch', 'flight', 'knight']);
   const peekKinds = new Set(['corruption', 'quake', 'reveal', 'rotate', 'swap', 'lookout']);
@@ -143,12 +152,12 @@
     const [w,h] = layouts[size], gates = gatesFor(w,h,count);
     const state = {version:VERSION,seed,size,target,cols:w+2,rows:h+2,round:1,active:0,
       acted:false,finished:false,finalRound:null,winners:[],consecutivePasses:0,
-      lastEvent:'Выберите героя и соседнюю клетку.',rng:seedNumber(seed),tiles:makeBoard(w,h,size,gates),players:[]};
+      lastEvent:tr('eng.start',null,'Выберите героя и соседнюю клетку.'),rng:seedNumber(seed),tiles:makeBoard(w,h,size,gates),players:[]};
     dealCards(state,cards,gates);
     for (let i=0; i<count; i++) {
       const home = size+i;
       const rawName = Array.isArray(options.players) ? options.players[i] : '';
-      const name = String(rawName || '').trim().slice(0,32) || ('Отряд ' + (i+1));
+      const name = String(rawName || '').trim().slice(0,32) || tr('squadN',{n:i+1},'Отряд ' + (i+1));
       state.players.push({id:i,name,color:colors[i],home,score:0,scrolls:0,
         heroes:['pig','archer','engineer'].map(role => makeHero(role,home))});
     }
@@ -218,14 +227,14 @@
       hero.pos=player.home;
       hero.delay=0;
     }
-    if (others.length) events.push('Соперники отступили в свои лагеря.');
+    if (others.length) events.push(tr('eng.pushedBack',null,'Соперники отступили в свои лагеря.'));
   }
 
   function shoot(s,i,index,{onSkill}={}) {
     if (!shots(s,i).includes(index)) return false;
-    const events=['Лучник выстрелил через клетку.'];
+    const events=[tr('eng.archerShot',null,'Лучник выстрелил через клетку.')];
     pushBack(s,s.tiles[index],events);
-    onSkill?.('archer','Выстрел заставил соперников отступить с клетки',s.tiles[index]);
+    onSkill?.('archer',tr('eng.archerSkill',null,'Выстрел заставил соперников отступить с клетки'),s.tiles[index]);
     s.acted=true;
     s.lastEvent=events.join(' ');
     return true;
@@ -238,14 +247,14 @@
     if (t.kind==='special_treasure') t.special=true;
     if (t.kind==='source' && isHerbBag(t.cardId)) {
       t.herbs=(t.herbs||0)+t.value;
-      events.push('На поляне мешочки с травами.');
+      events.push(tr('eng.herbsFound',null,'На поляне мешочки с травами.'));
     } else if (t.kind==='source') {
       p.scrolls+=t.value;
-      events.push('Свитки спасения в запасе отряда: '+p.scrolls+'.');
+      events.push(tr('eng.scrollsAdded',{n:p.scrolls},'Свитки спасения в запасе отряда: '+p.scrolls+'.'));
     }
     if (t.ally && roleNames[t.ally]) {
       p.heroes.push(makeHero(t.ally,t.index));
-      events.push('В отряде новый союзник: '+roleNames[t.ally]+'.');
+      events.push(tr('eng.allyJoined',{role:roleNames[t.ally]},'В отряде новый союзник: '+roleNames[t.ally]+'.'));
     }
   }
 
@@ -253,7 +262,7 @@
     const closed=directions.map(([dx,dy])=>at(s,t.x+dx,t.y+dy)).filter(a=>a && !a.revealed);
     const revealed=shuffle(closed,s).slice(0,count);
     for (const next of revealed) discover(s,next,p,events);
-    if (revealed.length) events.push('Разведаны соседние клетки: '+revealed.length+'.');
+    if (revealed.length) events.push(tr('eng.scouted',{n:revealed.length},'Разведаны соседние клетки: '+revealed.length+'.'));
     return revealed;
   }
 
@@ -270,12 +279,12 @@
 
   function collect(h,t,item,onSkill) {
     if(h.role==='woodsman'){
-      const load=item==='herb'?'мешочек с травами':item==='heart'?'Сердце Леса':'кристалл';
-      onSkill?.('woodsman','Лесовичок взял '+load+' для доставки в лагерь');
+      const load=item==='herb'?tr('herbBag',null,'мешочек с травами'):item==='heart'?tr('forestHeart',null,'Сердце Леса'):tr('crystal1',null,'кристалл');
+      onSkill?.('woodsman',tr('eng.woodsmanTake',{load},'Лесовичок взял '+load+' для доставки в лагерь'));
     }
-    if (item==='herb') { t.herbs--; h.cargo='herb'; return 'Герой несёт мешочек с травами. В лагере он даст один свиток спасения.'; }
-    if (item==='heart') { t.special=false; h.cargo=3; return 'Герой несёт Сердце Леса до своего лагеря.'; }
-    t.crystals--; h.cargo=1; return 'Кристалл у героя. Вернитесь в свой лагерь.';
+    if (item==='herb') { t.herbs--; h.cargo='herb'; return tr('eng.tookHerb',null,'Герой несёт мешочек с травами. В лагере он даст один свиток спасения.'); }
+    if (item==='heart') { t.special=false; h.cargo=3; return tr('eng.tookHeart',null,'Герой несёт Сердце Леса до своего лагеря.'); }
+    t.crystals--; h.cargo=1; return tr('eng.tookCrystal',null,'Кристалл у героя. Вернитесь в свой лагерь.');
   }
 
   function take(s,i,item,{onSkill}={}) {
@@ -289,7 +298,7 @@
   function leaveLoot(s,i) {
     if (s.finished || i==null || s.pickupHero!==i) return false;
     s.pickupHero=null;
-    s.lastEvent='Находки остались на поляне. У героя свободны руки.';
+    s.lastEvent=tr('eng.leftLoot',null,'Находки остались на поляне. У героя свободны руки.');
     return true;
   }
 
@@ -297,14 +306,14 @@
     h.pos=p.home; h.delay=0;
     if (h.cargo==='herb') {
       h.cargo=0; p.scrolls++;
-      events.push('Мешочек доставлен. Запас лагеря пополнен на один свиток спасения.');
+      events.push(tr('eng.deliveredHerb',null,'Мешочек доставлен. Запас лагеря пополнен на один свиток спасения.'));
     } else if (h.cargo) {
       const value=s.target===null && h.cargo===3 ? 1 : h.cargo;
       p.score+=value; h.cargo=0;
-      events.push('Добыча в лагере: +'+value+'.');
+      events.push(tr('eng.deliveredCrystal',{n:value},'Добыча в лагере: +'+value+'.'));
       if (s.target!==null && p.score>=s.target && s.finalRound===null) {
         s.finalRound=s.round;
-        events.push('Последний круг! У всех останется поровну ходов.');
+        events.push(tr('eng.finalRoundEvent',null,'Последний круг! У всех останется поровну ходов.'));
       }
     }
   }
@@ -325,7 +334,7 @@
   function equipScroll(s,i) {
     const p=s.players[s.active],h=activeHero(s,i);
     if(!h || h.pos!==p.home || h.scroll || p.scrolls<1)return false;
-    p.scrolls--;h.scroll=1;s.lastEvent=h.name+' берёт один свиток спасения в дорогу.';
+    p.scrolls--;h.scroll=1;s.lastEvent=tr('eng.tookScroll',{hero:hName(h)},hName(h)+' берёт один свиток спасения в дорогу.');
     return true;
   }
 
@@ -338,45 +347,45 @@
     const origin=s.tiles[previous];
     const networkStep=(origin.kind==='portal'||origin.kind==='cave') && origin.kind===t.kind;
     if(h.role==='raven' && !h.cargo && distance(origin,t)===2 && !jumpKinds.has(origin.kind) && !networkStep){
-      onSkill?.('raven','Ворон перелетел через одну клетку на поляну',t);
+      onSkill?.('raven',tr('eng.ravenSkill',null,'Ворон перелетел через одну клетку на поляну'),t);
     }
     if(wasProtected && !safeKinds.has(t.kind) && enemiesAt(s,index).length){
-      onSkill?.('hermit','Отшельник защитил поляну. Отряды встретились без боя');
+      onSkill?.('hermit',tr('eng.hermitProtected',null,'Отшельник защитил поляну. Отряды встретились без боя'));
     }
     if (!wasProtected) pushBack(s,t,events);
     h.pos=index; s.acted=true;
     if (t.camp!==null) {
       returnHome(s,h,p,events);
-      if (!events.length) events.push(h.name+' в лагере.');
+      if (!events.length) events.push(tr('eng.inCamp',{hero:hName(h)},hName(h)+' в лагере.'));
     } else {
-      if (first) events.push('Открыта новая клетка.');
+      if (first) events.push(tr('eng.openedNew',null,'Открыта новая клетка.'));
       discover(s,t,p,events);
       t.used=true;
-      if(firstVisit && t.kind==='trap' && h.role==='pig')onSkill?.('pig','Свинка без задержки прошла ловушку',t);
+      if(firstVisit && t.kind==='trap' && h.role==='pig')onSkill?.('pig',tr('eng.pigSkill',null,'Свинка без задержки прошла ловушку'),t);
       if (firstVisit && ['skip','delay','confusion','trap'].includes(t.kind) && !(t.kind==='trap' && h.role==='pig')) {
         h.delay=1;
-        events.push('Герою нужна передышка на одно действие.');
+        events.push(tr('eng.needsRest',null,'Герою нужна передышка на одно действие.'));
       }
       if (firstVisit && (t.kind==='retreat' || t.kind==='lair')) {
         h.pos=previous;
-        events.push('Герой отступил на прежнюю клетку. Путь теперь свободен.');
+        events.push(tr('eng.retreated',null,'Герой отступил на прежнюю клетку. Путь теперь свободен.'));
       } else if (t.kind==='home') {
         returnHome(s,h,p,events);
-        events.push('Лес вернул героя домой.');
+        events.push(tr('eng.returnedHome',null,'Лес вернул героя домой.'));
       } else {
         if (firstVisit && peekKinds.has(t.kind)) exploreNearby(s,t,p,t.kind==='lookout' ? 2 : 1,events);
         if (lootOptions(h,t).length) {
           s.pickupHero=i;
-          events.push('Возьмите один предмет или оставьте находки на поляне.');
+          events.push(tr('eng.lootPrompt',null,'Возьмите один предмет или оставьте находки на поляне.'));
         }
         if (first && h.role==='engineer' && random(s)<1/3){
           const [found]=exploreNearby(s,t,p,1,events);
-          if(found)onSkill?.('engineer','Разведана соседняя клетка',found);
+          if(found)onSkill?.('engineer',tr('eng.engineerSkill',null,'Разведана соседняя клетка'),found);
         }
-        if(h.role==='hermit' && !wasProtected)onSkill?.('hermit','Отшельник встал на защиту поляны',t);
+        if(h.role==='hermit' && !wasProtected)onSkill?.('hermit',tr('eng.hermitGuard',null,'Отшельник встал на защиту поляны'),t);
       }
     }
-    s.lastEvent=events.join(' ') || (h.name+' перемещается по лесу.');
+    s.lastEvent=events.join(' ') || tr('eng.moved',{hero:hName(h)},hName(h)+' перемещается по лесу.');
     return true;
   }
 
@@ -386,10 +395,10 @@
     h.delay=0;
     if (h.scroll) {
       h.scroll=0;
-      s.lastEvent='Свиток снимает задержку. '+h.name+' может ходить.';
+      s.lastEvent=tr('eng.scrollCleared',{hero:hName(h)},'Свиток снимает задержку. '+hName(h)+' может ходить.');
     } else {
       s.acted=true;
-      s.lastEvent=h.name+' отдохнул и снова готов к следующему ходу.';
+      s.lastEvent=tr('eng.rested',{hero:hName(h)},hName(h)+' отдохнул и снова готов к следующему ходу.');
     }
     return true;
   }
@@ -398,7 +407,7 @@
     const h=activeHero(s,i);
     if (!h || !h.cargo || h.delay || s.tiles[h.pos].camp!==null) return false;
     putDown(h,s.tiles[h.pos]);
-    s.lastEvent='Груз оставлен на клетке. Герой может исследовать лес.';
+    s.lastEvent=tr('eng.dropped',null,'Груз оставлен на клетке. Герой может исследовать лес.');
     return true;
   }
 
@@ -413,19 +422,36 @@
       s.finished=true;
       const best=Math.max(...s.players.map(p=>p.score));
       s.winners=s.players.filter(p=>p.score===best).map(p=>p.id);
-      s.lastEvent='Партия завершена.';
+      s.lastEvent=tr('hintFinished',null,'Партия завершена.');
       return true;
     }
     s.active=(s.active+1)%s.players.length;
     if (wrap) s.round++;
     s.acted=false;
-    s.lastEvent='Ход отряда «'+s.players[s.active].name+'».';
+    s.lastEvent=tr('eng.turnNext',{name:s.players[s.active].name},'Ход отряда «'+s.players[s.active].name+'».');
     return true;
   }
 
   function rule(card, oldTarget=null) {
     if (!card) return '';
     const k=kindOf(card), v=valueOf(card);
+    if (global.MutalesyeI18n && global.MutalesyeI18n.lang !== 'ru') {
+      if (k==='treasure') return tr('bullets.treasureT',{v})+' '+tr('bullets.treasureD');
+      if (k==='special_treasure') return tr('bullets.heartT')+' '+tr('bullets.heartDeliverD');
+      if (k==='source' && isHerbBag(card.id)) return tr('bullets.herbsT',{v})+' '+tr('bullets.herbsCampD');
+      if (k==='source') return tr('bullets.scrollsT',{v})+' '+tr('bullets.scrollUseD');
+      if (k==='ally') { const role=allyRole(card); return tr('bullets.allyT',{role:roleNames[role]||role})+' '+heroRule(role); }
+      if (k==='trap') return tr('bullets.trapD')+' '+tr('bullets.scrollFreeD');
+      if (['skip','delay','confusion'].includes(k)) return tr('bullets.delayD');
+      if (k==='retreat' || k==='lair') return tr('bullets.pathFreeD');
+      if (k==='home') return tr('bullets.homeD')+' '+tr('bullets.homeLootD');
+      if (k==='portal' || k==='cave') return tr('bullets.portalD');
+      if (jumpKinds.has(k)) return tr('bullets.jumpD');
+      if (peekKinds.has(k)) return tr('bullets.scoutD',{v:k==='lookout'?2:1});
+      if (safeKinds.has(k)) return tr('bullets.safeD');
+      if (k==='shout') return tr('bullets.shoutD');
+      return tr('bullets.neutralD');
+    }
     if (k==='treasure') return 'Здесь спрятаны кристаллы ('+v+'). Можно взять один или оставить все на поляне. В счёт отряда идут кристаллы, доставленные в лагерь.';
     if (k==='special_treasure') return 'Сердце Леса можно взять или оставить на поляне. '+(oldTarget!==null?'В этой партии оно принесёт 3 очка при доставке.':'При доставке в лагерь оно добавит один кристалл в коллекцию отряда.');
     if (k==='source' && isHerbBag(card.id)) return 'Здесь лежат мешочки с травами ('+v+'). Можно взять один или оставить все на поляне. Доставленный мешочек даёт лагерю один свиток спасения.';
@@ -445,6 +471,8 @@
 
   const skillNames={pig:'Проход ловушек',archer:'Выстрел',engineer:'Разведка',raven:'Перелёт',woodsman:'Переноска',hermit:'Мирная защита'};
   function heroRule(role) {
+    const localized = tr('heroRules.'+role, null, '');
+    if (localized) return localized;
     return ({
       pig:'Проходит яму, верёвочную ловушку и колодец с лебёдкой без задержки. На других трудных клетках отдыхает по общим правилам.',
       archer:'Без груза вне лагеря может вместо шага выстрелить ровно через одну клетку по прямой или диагонали. Соперники на открытой незащищённой цели отступают.',

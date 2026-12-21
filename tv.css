@@ -123,7 +123,11 @@ html.tv-mode .map-menu-list a {
   padding: 10px 16px;
 }
 
-/* Bottom Remote Control Hint Bar */
+/* Bottom Remote Control Hint Bar (visible strictly in Smart TV mode) */
+html:not(.tv-mode) #tvHintBar {
+  display: none !important;
+}
+
 #tvHintBar {
   position: fixed;
   left: 0;
@@ -449,37 +453,4 @@ html.tv-mode .card-figure .card-tale {
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-}
-
-/* PC Desktop Mode Overrides: hide TV remote hint bar, keep high-res cards & bullets */
-html:not(.tv-mode) #tvHintBar {
-  display: none !important;
-}
-html:not(.tv-mode) dialog.discovery,
-html:not(.tv-mode) dialog:has(.card-figure) {
-  width: min(760px, 90vw);
-  max-width: 90vw;
-  left: 50% !important;
-  right: auto !important;
-  top: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  border: 2px solid #d4af78;
-  border-radius: 14px;
-}
-html:not(.tv-mode) .card-figure {
-  display: grid;
-  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
-  margin: 0 0 12px;
-}
-html:not(.tv-mode) .card-figure > img,
-html:not(.tv-mode) dialog.discovery .card-figure > img {
-  width: 100%;
-  max-width: 250px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  margin: 0;
-  border-radius: 12px;
-  border: 2px solid #d6b279;
 }

@@ -14,8 +14,8 @@
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     color: #f4f8f0;
     background:
-      linear-gradient(180deg, rgba(16, 40, 34, 0.72) 0%, rgba(14, 34, 30, 0.92) 48%, #0e2020 100%),
-      url("../assets/forest.webp") center top / cover fixed no-repeat;
+      linear-gradient(180deg, rgba(12, 32, 28, 0.72) 0%, rgba(12, 30, 26, 0.90) 48%, #0c1d1d 100%),
+      url("../assets/cover-hero.jpg") center top / cover fixed no-repeat;
     padding: 0 0 64px;
   }
   .top {
@@ -26,68 +26,76 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px clamp(16px, 4vw, 48px);
-    background: rgba(14, 34, 30, 0.82);
+    padding: 12px clamp(14px, 4vw, 48px);
+    background: rgba(12, 30, 26, 0.86);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid rgba(255, 238, 190, 0.22);
+    border-bottom: 1px solid rgba(255, 238, 190, 0.24);
     flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font: 700 1.15rem Georgia, serif; color: #fff4d2; text-decoration: none; }
-  .links { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill-link {
-    padding: 8px 14px; border-radius: 10px; text-decoration: none; font: 650 0.88rem/1.2 system-ui, sans-serif;
-    color: #f4f8f0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 236, 184, 0.28);
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 1.12rem Georgia, serif; color: #fff4d2; text-decoration: none; }
+  .links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-link, .lang-sel {
+    padding: 8px 13px; border-radius: 10px; text-decoration: none; font: 650 0.86rem/1.2 system-ui, sans-serif;
+    color: #f4f8f0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 236, 184, 0.30);
+    cursor: pointer;
   }
+  .lang-sel option { background: #142c28; color: #fff2d2; }
   .pill-link.gold { background: linear-gradient(135deg, #ffe394, #e69d45); color: #1d291e; border-color: #fff4c8; }
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px clamp(14px, 3vw, 32px) 0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 32px) 0; }
   .hero {
-    padding: clamp(20px, 3vw, 34px);
+    overflow: hidden;
     border-radius: 22px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(24, 56, 48, 0.48));
-    border: 1px solid rgba(255, 238, 190, 0.30);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 18px 46px rgba(4, 14, 12, 0.42);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(18, 46, 40, 0.62));
+    border: 1px solid rgba(255, 238, 190, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 18px 46px rgba(4, 14, 12, 0.45);
     margin-bottom: 22px;
   }
-  .eyebrow { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(255, 236, 174, 0.16); border: 1px solid rgba(255, 236, 174, 0.42); color: #ffe7a4; font: 700 0.76rem/1.2 system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
-  h1 { margin: 12px 0 8px; font: 700 clamp(1.9rem, 4vw, 3.1rem)/1.1 Georgia, serif; color: #fff6dc; }
-  .sub { margin: 0 0 18px; color: #deefe5; font-size: 1.02rem; line-height: 1.5; max-width: 740px; }
+  .hero-banner {
+    position: relative;
+    min-height: clamp(180px, 24vw, 270px);
+    padding: clamp(20px, 3vw, 34px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: url("../assets/menu-banner.jpg") center 48% / cover no-repeat;
+    border-bottom: 1px solid rgba(255, 236, 184, 0.26);
+  }
+  .hero-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 24, 21, 0.14) 0%, rgba(10, 26, 22, 0.62) 55%, rgba(10, 26, 22, 0.94) 100%);
+  }
+  .hero-banner > * { position: relative; z-index: 1; }
+  .hero-body { padding: clamp(18px, 2.8vw, 30px); }
+  .eyebrow { display: inline-block; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: rgba(255, 236, 174, 0.18); border: 1px solid rgba(255, 236, 174, 0.46); color: #ffe7a4; font: 700 0.76rem/1.2 system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+  h1 { margin: 10px 0 8px; font: 700 clamp(1.75rem, 3.8vw, 2.9rem)/1.1 Georgia, serif; color: #fff6dc; text-shadow: 0 4px 20px rgba(0,0,0,0.72); }
+  .sub { margin: 0; color: #e2f2e8; font-size: 1rem; line-height: 1.5; max-width: 780px; }
 
   .player-row {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
     padding: 14px 18px; border-radius: 16px;
-    background: rgba(10, 26, 24, 0.68); border: 1px solid rgba(255, 234, 178, 0.28);
+    background: rgba(10, 26, 24, 0.72); border: 1px solid rgba(255, 234, 178, 0.28);
   }
   .btn-main {
     min-height: 46px; padding: 10px 20px; border-radius: 12px; border: 1px solid #fff4c8;
     background: linear-gradient(135deg, #ffe394, #e69d45); color: #1d291e;
-    font: 750 0.96rem/1.2 system-ui, sans-serif; cursor: pointer;
+    font: 750 0.95rem/1.2 system-ui, sans-serif; cursor: pointer;
   }
   .p-mid { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 7px; }
   .now { font: 600 0.92rem/1.25 system-ui, sans-serif; color: #fff3d2; }
   .bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; cursor: pointer; }
   .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7be8c4, #ffe08a); transition: width 140ms linear; }
   .time { font: 700 0.9rem monospace; color: #cfe8dc; }
-
-  /* Virtual d6 Dice Roller Bar */
-  .dice-box {
-    margin-top: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    padding: 12px 18px; border-radius: 14px;
-    background: rgba(255, 228, 156, 0.10); border: 1px solid rgba(255, 228, 156, 0.34);
-  }
-  .dice-btn {
-    min-height: 42px; padding: 8px 18px; border-radius: 10px;
-    background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 240, 196, 0.45);
-    color: #fff6de; font: 700 0.94rem system-ui, sans-serif; cursor: pointer;
-  }
-  .dice-result { font: 700 1.02rem/1.3 system-ui, sans-serif; color: #ffe7a6; }
+  .audio-note { font: 500 0.8rem/1.3 system-ui, sans-serif; color: #ffe5a8; }
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
   .card {
     display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; border-radius: 18px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(16, 40, 36, 0.66));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(16, 40, 36, 0.72));
     backdrop-filter: blur(16px) saturate(1.3);
     -webkit-backdrop-filter: blur(16px) saturate(1.3);
     border: 1px solid rgba(255, 244, 214, 0.24);
@@ -111,147 +119,154 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="../index.html">✦ Муталесье · Настольная версия</a>
+    <a class="brand" id="physBrand" href="../index.html">✦ Муталесье · Настольная версия</a>
     <nav class="links">
-      <a class="pill-link" href="../rules.html#cards">▦ Каталог 117 карточек</a>
-      <a class="pill-link gold" href="../index.html">💻 Электронная версия</a>
+      <select class="lang-sel" id="physLang" aria-label="Language / Язык"></select>
+      <a class="pill-link" id="physAtlasLink" href="../rules.html#cards">▦ Каталог 117 карточек</a>
+      <a class="pill-link gold" id="physElecLink" href="../index.html">💻 Электронная версия</a>
     </nav>
   </header>
 
   <main class="wrap">
     <section class="hero">
-      <span class="eyebrow">🎲 Физическая (настольная) версия · Кубик d6 и свитки</span>
-      <h1>Правила и озвучка настольного «Муталесья»</h1>
-      <p class="sub">Официальный аудио-гид для напечатанной настольной игры (2–8 игроков). Отдельные мешочки не используются — их заменяют свитки, а способности Инженера и применение свитков проверяются шестигранным кубиком <strong>d6</strong>.</p>
-
-      <div class="player-row">
-        <button type="button" class="btn-main" id="playAll">▶ Слушать все правила (2:52)</button>
-        <div class="p-mid">
-          <div class="now" id="nowPlaying">Нажмите «Слушать» на любой главе ниже или включите полную озвучку</div>
-          <div class="bar" id="progressBar"><div class="bar-fill" id="progressFill"></div></div>
-        </div>
-        <span class="time" id="timeText">0:00 / 2:52</span>
+      <div class="hero-banner">
+        <span class="eyebrow" id="physEyebrow"></span>
+        <h1 id="physH1"></h1>
+        <p class="sub" id="physSub"></p>
       </div>
+      <div class="hero-body">
+        <div class="player-row">
+          <button type="button" class="btn-main" id="playAll"></button>
+          <div class="p-mid">
+            <div class="now" id="nowPlaying"></div>
+            <div class="bar" id="progressBar"><div class="bar-fill" id="progressFill"></div></div>
+            <small class="audio-note" id="audioNote" hidden></small>
+          </div>
+          <span class="time" id="timeText">0:00 / 2:52</span>
+        </div>
 
-      <div id="physicalDiceMount" style="margin-top:18px;"></div>
+        <div id="physicalDiceMount" style="margin-top:18px;"></div>
+      </div>
     </section>
 
     <section class="grid" id="grid"></section>
 
     <section class="hero" style="margin-top:22px;">
-      <span class="eyebrow">✨ Игра о героях, исследовании и кристаллах</span>
-      <h2 style="margin:10px 0 10px;font:700 1.65rem/1.2 Georgia,serif;color:#fff6dc;">О настольном «Муталесье»</h2>
-      <p class="sub" style="margin-bottom:12px;">Муталесье — это приключенческая игра для 2–8 игроков. Лес постоянно меняется: за закрытой карточкой может оказаться безопасная тропа, опасность, древний свиток, кристалл или особое место. В игре нет отдельного компонента «мешочек» — этот одноразовый ресурс представлен свитком.</p>
-      <p class="sub" style="margin-bottom:10px;"><strong>В Муталесье важно не только собирать ресурсы, но и принимать решения:</strong></p>
-      <ul style="margin:0 0 14px;padding-left:20px;display:grid;gap:6px;color:#eef5ec;font-size:0.96rem;line-height:1.45;">
-        <li>идти коротким и опасным путём или исследовать лес постепенно;</li>
-        <li>взять найденный кристалл или оставить его на потом;</li>
-        <li>использовать способность сейчас или сохранить её для более важного момента;</li>
-        <li>вернуться в лагерь или продолжить путешествие в неизвестность.</li>
-      </ul>
-      <p class="sub" style="margin:0;color:#ffe9b0;font-style:italic;">Но главное в Муталесье — не только победа. Это история о героях, которые уходят в лес, открывают его тайны и каждый раз выбирают, насколько далеко готовы зайти.</p>
+      <div class="hero-body">
+        <span class="eyebrow" id="aboutEyebrow"></span>
+        <h2 id="aboutH2" style="margin:10px 0 10px;font:700 1.65rem/1.2 Georgia,serif;color:#fff6dc;"></h2>
+        <p class="sub" id="aboutP1" style="margin-bottom:12px;"></p>
+        <p class="sub" id="aboutListTitle" style="margin-bottom:10px;font-weight:700;"></p>
+        <ul id="aboutList" style="margin:0 0 14px;padding-left:20px;display:grid;gap:6px;color:#eef5ec;font-size:0.96rem;line-height:1.45;"></ul>
+        <p class="sub" id="aboutOutro" style="margin:0;color:#ffe9b0;font-style:italic;"></p>
+      </div>
     </section>
   </main>
 
-<script src="../dice3d.js?v=1"></script>
+<script src="../i18n.js?v=2"></script>
+<script src="../locales-rules.js?v=1"></script>
+<script src="../dice3d.js?v=2"></script>
 <script>
 (() => {
   'use strict';
-  if (window.MutalesyeDice3D) {
-    window.MutalesyeDice3D.mount(document.getElementById('physicalDiceMount'));
-  }
   const DURATION = 172;
-  const CHAPTERS = [
-    {
-      id: 'goal', icon: '🌲', title: '1. Цель игры (2–8 игроков)', start: 0, end: 21,
-      summary: 'Приключение для 2–8 игроков за одним столом.',
-      bullets: [
-        'Компоненты: карточки леса, герои, кристаллы, свитки и шестигранная кость d6.',
-        'Исследуйте лес, находите кристаллы и доставляйте их в свой лагерь.',
-        'Побеждает игрок, который принёс в лагерь больше всего кристаллов.'
-      ]
-    },
-    {
-      id: 'explore', icon: '🧭', title: '2. Раскладка и исследование леса', start: 21, end: 48,
-      summary: 'Перед началом разложите закрытые карточки леса и разместите героев в лагерях.',
-      bullets: [
-        'За каждой закрытой карточкой скрывается тропа, опасность, кристалл, свиток или особое место.',
-        'Когда герой наступает на закрытую карточку, откройте её и выполните указания.',
-        'Карточка может изменить маршрут, задержать героя, отнять ресурс или запустить событие.'
-      ]
-    },
-    {
-      id: 'engineer', icon: '🎲', title: '3. Способности героев с кубиком d6 (Инженер, Свинка, Лучник)', start: 48, end: 83,
-      summary: 'В настольной версии для проверки способностей героев используется единое правило кубика d6: 1–3 — успех, 4–6 — не сработало.',
-      bullets: [
-        '⚙️ Инженер — может попытаться открыть 1 соседнюю закрытую карточку: 1–3 открывает карточку, 4–6 остаётся закрытой (проверка не заменяет обычный ход).',
-        '🐷 Свинка — когда попадает в ловушку, бросает d6: 1–3 проходит ловушку без задержки, 4–6 задерживается по общим правилам.',
-        '🏹 Лучник — когда через клетку находится враг (вне лагеря и без груза), может попробовать выстрелить по d6: 1–3 попадание (соперник отступает в лагерь, его груз остаётся на клетке), 4–6 промах.'
-      ]
-    },
-    {
-      id: 'cargo', icon: '📜', title: '4. Свитки вместо мешочков и перенос', start: 83, end: 106,
-      summary: 'В физической версии отдельные мешочки не используются — их заменяют свитки.',
-      bullets: [
-        'Герой может нести 1 кристалл ИЛИ 1 свиток — одновременно нести оба нельзя.',
-        'От находки можно отказаться: предмет остаётся на карточке и может быть поднят позже.'
-      ]
-    },
-    {
-      id: 'delivery', icon: '🏕️', title: '5. Доставка кристаллов в лагерь', start: 106, end: 116,
-      summary: 'Кристалл приносит очки только после возвращения героя в лагерь.',
-      bullets: [
-        'Пока кристалл лежит в лесу или у героя в руках вдали от лагеря, он не считается доставленным.'
-      ]
-    },
-    {
-      id: 'scroll', icon: '⚡', title: '6. Использование свитка (d6)', start: 116, end: 143,
-      summary: 'Свиток активирует указанный эффект, после чего игрок бросает шестигранный кубик d6.',
-      bullets: [
-        'Выпало 1–3 — эффект срабатывает, и герой сохраняет оставшееся действие.',
-        'Выпало 4–6 — эффект срабатывает, но герой теряет оставшееся действие и завершает ход.',
-        'После применения свиток сбрасывается.'
-      ]
-    },
-    {
-      id: 'route', icon: '🗺️', title: '7. Выбор маршрута и тактика', start: 143, end: 154,
-      summary: 'Не обязательно забирать всё сразу — иногда безопаснее идти налегке.',
-      bullets: [
-        'Планируйте маршрут так, чтобы герой смог вернуться обратно в лагерь.'
-      ]
-    },
-    {
-      id: 'victory', icon: '🏆', title: '8. Подсчёт очков и победа', start: 154, end: 172,
-      summary: 'Когда партия заканчивается, подсчитайте кристаллы, доставленные в лагерь.',
-      bullets: [
-        'Побеждает игрок с наибольшим количеством доставленных кристаллов.',
-        'В Муталесье важен не только найденный кристалл, но и возвращение домой!'
-      ]
-    }
-  ];
-
   const audio = new Audio('../assets/audio/rules-physical-voiceover.mp3');
   audio.preload = 'metadata';
   let activeId = null, stopAt = null, playAll = false;
+
+  const langSel = document.getElementById('physLang');
+  if (window.MutalesyeI18n) {
+    Object.values(window.MutalesyeI18n.dict).forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.code;
+      opt.textContent = '🌐 ' + item.label;
+      langSel.appendChild(opt);
+    });
+    langSel.value = window.MutalesyeI18n.lang;
+    langSel.addEventListener('change', () => window.MutalesyeI18n.setLang(langSel.value));
+  }
+
+  if (window.MutalesyeDice3D) {
+    window.MutalesyeDice3D.mount(document.getElementById('physicalDiceMount'));
+  }
 
   const fmt = sec => {
     const s = Math.max(0, Math.floor(sec || 0));
     return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' + (s % 60) : s % 60);
   };
 
+  function getUI() { return window.MutalesyeRulesI18n.ui(); }
+  function getChapters() { return window.MutalesyeRulesI18n.getChapters('physical'); }
+
   function updateUI() {
+    const u = getUI();
+    const chapters = getChapters();
     const playing = !audio.paused;
     const dur = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : DURATION;
-    document.getElementById('playAll').textContent = (playing && playAll) ? '⏸ Пауза' : '▶ Слушать все правила (2:52)';
+    document.getElementById('playAll').textContent = (playing && playAll) ? u.pause : (u.playAll + ' (2:52)');
     document.getElementById('timeText').textContent = fmt(audio.currentTime) + ' / ' + fmt(dur);
     document.getElementById('progressFill').style.width = Math.min(100, (audio.currentTime / dur) * 100).toFixed(1) + '%';
-    const ch = CHAPTERS.find(c => c.id === activeId);
-    document.getElementById('nowPlaying').textContent = playing && ch ? ('🔊 Сейчас звучит: ' + ch.title) : 'Нажмите «Слушать» на любой главе ниже или включите полную озвучку';
+    const ch = chapters.find(c => c.id === activeId);
+    document.getElementById('nowPlaying').textContent = playing && ch ? (u.nowPlaying + ch.title) : u.pickChapter;
     document.querySelectorAll('.card').forEach(card => {
       const isThis = playing && card.dataset.id === activeId;
       card.classList.toggle('is-playing', isThis);
-      card.querySelector('.play-ch').textContent = isThis ? '⏸ Пауза' : '🔊 Слушать';
+      card.querySelector('.play-ch').textContent = isThis ? u.pause : u.listen;
     });
+  }
+
+  function renderPage() {
+    const u = getUI();
+    const chapters = getChapters();
+    document.title = u.physH1 + ' · ' + (window.MutalesyeI18n?.t('title') || 'Mutalesye');
+    document.getElementById('physBrand').textContent = u.physBrand;
+    document.getElementById('physAtlasLink').textContent = u.atlasBtn;
+    document.getElementById('physElecLink').textContent = u.physToElec;
+    document.getElementById('physEyebrow').textContent = u.eyebrowPhys;
+    document.getElementById('physH1').textContent = u.physH1;
+    document.getElementById('physSub').textContent = u.physSub;
+    const noteEl = document.getElementById('audioNote');
+    noteEl.textContent = u.audioLangNote || '';
+    noteEl.hidden = !u.audioLangNote;
+
+    document.getElementById('aboutEyebrow').textContent = u.physAboutEyebrow;
+    document.getElementById('aboutH2').textContent = u.physAboutH2;
+    document.getElementById('aboutP1').textContent = u.physAboutP1;
+    document.getElementById('aboutListTitle').textContent = u.physAboutListTitle;
+    const ul = document.getElementById('aboutList');
+    ul.replaceChildren();
+    (u.physAboutList || []).forEach(txt => {
+      const li = document.createElement('li'); li.textContent = txt; ul.appendChild(li);
+    });
+    document.getElementById('aboutOutro').textContent = u.physAboutOutro;
+
+    const grid = document.getElementById('grid');
+    grid.replaceChildren();
+    chapters.forEach(ch => {
+      const art = document.createElement('article');
+      art.className = 'card';
+      art.dataset.id = ch.id;
+      const top = document.createElement('div'); top.className = 'card-top';
+      const head = document.createElement('div'); head.className = 'card-head';
+      const sp = document.createElement('span'); sp.textContent = ch.icon;
+      const h2 = document.createElement('h2'); h2.textContent = ch.title;
+      head.append(sp, h2);
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'play-ch'; btn.textContent = u.listen;
+      btn.addEventListener('click', () => {
+        if (activeId === ch.id && !audio.paused && !playAll) { audio.pause(); return; }
+        playAll = false; activeId = ch.id; stopAt = ch.end;
+        try { audio.currentTime = ch.start; } catch {}
+        audio.play().catch(() => {});
+        updateUI();
+      });
+      top.append(head, btn);
+      const p = document.createElement('p'); p.textContent = ch.summary;
+      const list = document.createElement('ul');
+      ch.bullets.forEach(b => { const li = document.createElement('li'); li.textContent = b; list.appendChild(li); });
+      art.append(top, p, list);
+      grid.appendChild(art);
+    });
+    updateUI();
   }
 
   audio.addEventListener('timeupdate', () => {
@@ -259,7 +274,7 @@
     if (stopAt !== null && audio.currentTime >= stopAt) {
       audio.pause(); stopAt = null; activeId = null; updateUI();
     } else if (playAll) {
-      const cur = CHAPTERS.find(c => audio.currentTime >= c.start && audio.currentTime < c.end);
+      const cur = getChapters().find(c => audio.currentTime >= c.start && audio.currentTime < c.end);
       if (cur && cur.id !== activeId) { activeId = cur.id; updateUI(); }
     }
   });
@@ -267,47 +282,32 @@
   audio.addEventListener('play', updateUI);
   audio.addEventListener('pause', updateUI);
 
-  const grid = document.getElementById('grid');
-  CHAPTERS.forEach(ch => {
-    const art = document.createElement('article');
-    art.className = 'card';
-    art.dataset.id = ch.id;
-    art.innerHTML = `
-      <div class="card-top">
-        <div class="card-head"><span>${ch.icon}</span><h2>${ch.title}</h2></div>
-        <button type="button" class="play-ch">🔊 Слушать</button>
-      </div>
-      <p>${ch.summary}</p>
-      <ul>${ch.bullets.map(b => '<li>' + b + '</li>').join('')}</ul>
-    `;
-    art.querySelector('.play-ch').addEventListener('click', () => {
-      if (activeId === ch.id && !audio.paused && !playAll) { audio.pause(); return; }
-      playAll = false; activeId = ch.id; stopAt = ch.end;
-      try { audio.currentTime = ch.start; } catch {}
-      audio.play().catch(() => {});
-      updateUI();
-    });
-    grid.appendChild(art);
-  });
-
   document.getElementById('playAll').addEventListener('click', () => {
     if (!audio.paused && playAll) { audio.pause(); return; }
     playAll = true; stopAt = null;
     if (audio.ended || audio.currentTime >= DURATION - 1) audio.currentTime = 0;
-    const cur = CHAPTERS.find(c => audio.currentTime >= c.start && audio.currentTime < c.end) || CHAPTERS[0];
+    const chs = getChapters();
+    const cur = chs.find(c => audio.currentTime >= c.start && audio.currentTime < c.end) || chs[0];
     activeId = cur.id;
     audio.play().catch(() => {});
     updateUI();
   });
 
   document.getElementById('progressBar').addEventListener('click', e => {
-    const r = e.currentTarget.getBoundingClientRect();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const dur = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : DURATION;
     playAll = true; stopAt = null;
-    audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur;
+    audio.currentTime = ratio * dur;
     audio.play().catch(() => {});
     updateUI();
   });
+
+  window.addEventListener('mutalesye:langchange', () => {
+    if (window.MutalesyeI18n) langSel.value = window.MutalesyeI18n.lang;
+    renderPage();
+  });
+  renderPage();
 })();
 </script>
 </body>

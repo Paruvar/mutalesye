@@ -128,5 +128,11 @@
     if(!t.used && ['corruption','rotate','swap','reveal','quake','lookout','ally'].includes(t.kind))return 'scout';
     return 'trail';
   }
-  window.ForestScenes={line:card=>tales[Number(card.id)-1]||'',effect};
+  window.ForestScenes={
+    line:card=>{
+      const ru = tales[Number(card.id)-1]||'';
+      return window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardLore(card, ru) : ru;
+    },
+    effect
+  };
 })();

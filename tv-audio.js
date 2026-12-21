@@ -99,29 +99,39 @@
     windSrc.start();
     lfo.start();
 
-    // 2. Soft Woodland Birdsong scheduler
+    // 2. Soft Woodland Birdsong scheduler (restarts cleanly on toggle)
+    startSchedulers();
+  }
+
+  function stopSchedulers() {
+    if (birdTimer) { clearTimeout(birdTimer); birdTimer = null; }
+    if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
+  }
+
+  function startSchedulers() {
+    stopSchedulers();
+    if (!ctx || !enabled) return;
     const scheduleBird = () => {
       if (!ctx || !enabled) return;
       const delay = 3800 + Math.random() * 6500;
       birdTimer = setTimeout(() => {
-        if (ctx && enabled && ctx.state === 'running') playBirdChirp();
+        if (ctx && enabled && !document.hidden && ctx.state === 'running') playBirdChirp();
         scheduleBird();
       }, delay);
     };
     scheduleBird();
 
-    // 3. Peaceful Mystical Forest Harp/Flute Pentatonic notes
     const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
     const scheduleNote = () => {
       if (!ctx || !enabled) return;
       const delay = 2600 + Math.random() * 4200;
       melodyTimer = setTimeout(() => {
-        if (ctx && enabled && ctx.state === 'running') {
+        if (ctx && enabled && !document.hidden && ctx.state === 'running') {
           const base = scale[Math.floor(Math.random() * scale.length)];
           playAmbientChime(base, 0.11, 2.4);
           if (Math.random() < 0.45) {
             setTimeout(() => {
-              if (ctx && enabled && ctx.state === 'running') {
+              if (ctx && enabled && !document.hidden && ctx.state === 'running') {
                 const second = scale[Math.floor(Math.random() * scale.length)];
                 playAmbientChime(second, 0.08, 2.1);
               }
@@ -133,6 +143,15 @@
     };
     scheduleNote();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) {
+      ctx.suspend().catch(() => {});
+    } else if (enabled) {
+      ctx.resume().catch(() => {});
+    }
+  });
 
   function playBirdChirp() {
     const now = ctx.currentTime;
@@ -226,7 +245,12 @@
       if (master && ctx) {
         master.gain.setTargetAtTime(enabled ? 0.85 : 0.0001, ctx.currentTime, 0.08);
       }
-      if (enabled) ensureContext();
+      if (enabled) {
+        ensureContext();
+        if (ambientStarted) startSchedulers();
+      } else {
+        stopSchedulers();
+      }
       return enabled;
     },
     toggle() {

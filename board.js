@@ -134,7 +134,7 @@
       this.wrap.className = "forest-board";
       this.wrap.tabIndex = 0;
       this.wrap.setAttribute("role", "group");
-      this.wrap.setAttribute("aria-label", "Карта леса. Перетащите карту или используйте стрелки. Enter выбирает клетку. Плюс и минус меняют масштаб, ноль показывает всю карту, Home возвращает к герою.");
+      this.wrap.setAttribute("aria-label", window.MutalesyeI18n?.t("boardAria") || "Карта леса. Перетащите карту или используйте стрелки. Enter выбирает клетку.");
       Object.assign(this.wrap.style, { position:"relative", width:"100%", height:"100%", overflow:"hidden", isolation:"isolate", touchAction:"none", userSelect:"none" });
       this.paintCanvas = document.createElement("canvas");
       this.pieceCanvas = document.createElement("canvas");
@@ -167,6 +167,28 @@
         else this.schedule();
       });
       this.observer.observe(container);
+      const onViewportChange = () => {
+        if (this.dead) return;
+        if (this.mode === "hero") this.focusHero(false);
+        else if (this.mode === "overview") this.resetView(false);
+        else this.schedule();
+      };
+      window.addEventListener("orientationchange", onViewportChange, { signal: this.chrome.signal });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", onViewportChange, { signal: this.chrome.signal });
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (this.dead) return;
+        if (document.hidden) {
+          this.pauseLoop();
+        } else if (this.model && this.wrap.clientWidth > 0) {
+          this.schedule();
+        }
+      }, { signal: this.chrome.signal });
+    }
+    pauseLoop() {
+      if (this.windTimer) { clearTimeout(this.windTimer); this.windTimer = 0; }
+      if (this.frame) { cancelAnimationFrame(this.frame); this.frame = 0; }
     }
     enableWebGL() {
       if (!window.THREE) return;
@@ -521,10 +543,11 @@
         ctx.fill();
       }
 
-      // 4. Twinkling night fireflies dancing over the forest during twilight & night
+      // 4. Twinkling night fireflies dancing over the forest during twilight & night (cached sprites)
       if (nightStrength > 0.08) {
+        const fireflies = this.ensureFireflySprites();
         const ft = now * 0.0006;
-        for (let f = 0; f < 18; f++) {
+        for (let f = 0; f < 16; f++) {
           const seedA = (f * 0.6180339) % 1;
           const seedB = ((f * 0.381966 + 0.17) % 1);
           const fx = w * (0.16 + seedA * 0.78) + Math.sin(ft * (0.8 + (f % 3) * 0.3) + f * 2.1) * 34;
@@ -532,23 +555,76 @@
           const blink = Math.max(0, Math.sin(now * 0.0022 + f * 1.9));
           const fa = nightStrength * blink * 0.85;
           if (fa < 0.04) continue;
-          const fr = 4 + (f % 3) * 2.2;
-          const fg = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, fr * 2.4);
-          const hue = f % 3 === 0 ? "132, 244, 255" : "255, 236, 148";
-          fg.addColorStop(0, "rgba(" + hue + ", " + fa.toFixed(3) + ")");
-          fg.addColorStop(1, "rgba(" + hue + ", 0)");
-          ctx.fillStyle = fg;
-          ctx.beginPath();
-          ctx.arc(fx, fy, fr * 2.4, 0, Math.PI * 2);
-          ctx.fill();
+          const fr = (4 + (f % 3) * 2.2) * 2.4;
+          ctx.globalAlpha = fa;
+          ctx.drawImage(fireflies[f % 3 === 0 ? 0 : 1], fx - fr, fy - fr, fr * 2, fr * 2);
         }
+        ctx.globalAlpha = 1;
       }
       ctx.restore();
+    }
+    ensureFireflySprites() {
+      if (this.fireflySprites) return this.fireflySprites;
+      const hues = ["132, 244, 255", "255, 236, 148"];
+      this.fireflySprites = hues.map(hue => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 48;
+        const p = c.getContext("2d");
+        const g = p.createRadialGradient(24, 24, 1, 24, 24, 24);
+        g.addColorStop(0, "rgba(" + hue + ", 1)");
+        g.addColorStop(0.45, "rgba(" + hue + ", 0.45)");
+        g.addColorStop(1, "rgba(" + hue + ", 0)");
+        p.fillStyle = g;
+        p.fillRect(0, 0, 48, 48);
+        return c;
+      });
+      return this.fireflySprites;
+    }
+    ensureCloudSprite() {
+      if (this.cloudSprite) return this.cloudSprite;
+      const cw = 360, ch = 220;
+      const c = document.createElement("canvas");
+      c.width = cw; c.height = ch;
+      const p = c.getContext("2d");
+      const puffs = [
+        [0, 0, 1.0, 0.56],
+        [-0.65, 0.12, 0.74, 0.44],
+        [0.68, 0.09, 0.80, 0.46],
+        [-0.28, -0.22, 0.66, 0.42],
+        [0.26, -0.24, 0.70, 0.44]
+      ];
+      const r = 100;
+      p.translate(cw / 2, ch / 2);
+      for (const [ox, oy, rx, ry] of puffs) {
+        const cx = ox * r * 0.68, cy = oy * r * 0.68;
+        const rad = r * rx * 0.72;
+        const cg = p.createRadialGradient(cx - rad * 0.18, cy - rad * 0.2, rad * 0.08, cx, cy, rad);
+        cg.addColorStop(0, "rgba(255, 254, 244, 1)");
+        cg.addColorStop(0.55, "rgba(232, 246, 244, 0.55)");
+        cg.addColorStop(1, "rgba(232, 246, 244, 0)");
+        p.fillStyle = cg;
+        p.beginPath();
+        p.ellipse(cx, cy, rad, rad * (ry / rx + 0.28), 0, 0, Math.PI * 2);
+        p.fill();
+      }
+      const sh = document.createElement("canvas");
+      sh.width = cw; sh.height = ch;
+      const sp = sh.getContext("2d");
+      const sg = sp.createRadialGradient(cw / 2, ch / 2, 16, cw / 2, ch / 2, 150);
+      sg.addColorStop(0, "rgba(8, 24, 22, 0.62)");
+      sg.addColorStop(1, "rgba(8, 24, 22, 0)");
+      sp.fillStyle = sg;
+      sp.beginPath();
+      sp.ellipse(cw / 2, ch / 2, 155, 86, 0, 0, Math.PI * 2);
+      sp.fill();
+      this.cloudSprite = { puff: c, shadow: sh };
+      return this.cloudSprite;
     }
     drawClouds(grid, time) {
       const ctx = this.figures;
       const w = grid.w, h = grid.h;
       const t = (time || 0) * 0.000018;
+      const sprites = this.ensureCloudSprite();
       const clouds = [
         { x: 0.12, y: 0.16, scale: 1.15, speed: 1.00, alpha: 0.17 },
         { x: 0.56, y: 0.28, scale: 1.45, speed: 0.78, alpha: 0.15 },
@@ -557,52 +633,19 @@
         { x: 0.74, y: 0.12, scale: 0.95, speed: 1.18, alpha: 0.18 },
         { x: 0.05, y: 0.48, scale: 1.32, speed: 0.85, alpha: 0.15 }
       ];
-      const puffs = [
-        [0, 0, 1.0, 0.56],
-        [-0.65, 0.12, 0.74, 0.44],
-        [0.68, 0.09, 0.80, 0.46],
-        [-0.28, -0.22, 0.66, 0.42],
-        [0.26, -0.24, 0.70, 0.44]
-      ];
       const span = Math.max(w, h) * 0.16;
+      const sunPhase = ((time || 0) * 0.000011) % 1;
       ctx.save();
       for (let i = 0; i < clouds.length; i++) {
         const cl = clouds[i];
         const px = (((cl.x + t * cl.speed) % 1.38) - 0.19) * w;
         const py = (((cl.y + t * cl.speed * 0.22) % 1.24) - 0.12) * h;
         const r = span * cl.scale;
-
-        // Soft drifting cloud shadow cast onto the forest below (shifts with right-to-left sun)
-        const sunPhase = ((time || 0) * 0.000011) % 1;
+        const dw = r * 3.6, dh = r * 2.2;
         const shOffX = (sunPhase - 0.5) * r * 0.85;
-        ctx.save();
-        ctx.translate(px + shOffX, py + r * 0.42);
-        const shGrad = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.15);
-        shGrad.addColorStop(0, "rgba(8, 24, 22, " + (cl.alpha * 0.62).toFixed(3) + ")");
-        shGrad.addColorStop(1, "rgba(8, 24, 22, 0)");
-        ctx.fillStyle = shGrad;
-        ctx.scale(1.35, 0.72);
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Luminous multi-puff translucent cloud drifting high overhead
-        ctx.save();
-        ctx.translate(px, py);
-        for (const [ox, oy, rx, ry] of puffs) {
-          const cx = ox * r * 0.68, cy = oy * r * 0.68;
-          const rad = r * rx * 0.72;
-          const cg = ctx.createRadialGradient(cx - rad * 0.18, cy - rad * 0.2, rad * 0.08, cx, cy, rad);
-          cg.addColorStop(0, "rgba(255, 254, 244, " + cl.alpha.toFixed(3) + ")");
-          cg.addColorStop(0.55, "rgba(232, 246, 244, " + (cl.alpha * 0.55).toFixed(3) + ")");
-          cg.addColorStop(1, "rgba(232, 246, 244, 0)");
-          ctx.fillStyle = cg;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rad, rad * (ry / rx + 0.28), 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        ctx.globalAlpha = cl.alpha;
+        ctx.drawImage(sprites.shadow, px + shOffX - dw / 2, py + r * 0.42 - dh / 2, dw, dh);
+        ctx.drawImage(sprites.puff, px - dw / 2, py - dh / 2, dw, dh);
       }
       ctx.restore();
     }
@@ -825,9 +868,11 @@
         for(const [i,start] of this.flips) if(time-start>=360)this.flips.delete(i);
         if(this.flips.size)this.schedule();
       }
-      // Keep gentle wind & hero aura animation alive (~30fps)
-      if(!this.compactMotion && !this.dead && !this.windTimer){
-        this.windTimer=setTimeout(()=>{this.windTimer=0;if(!this.dead && !document.hidden)this.schedule();}, 34);
+      // Keep gentle wind & hero aura animation alive with adaptive TV/large-map throttling
+      if(!this.compactMotion && !this.dead && !this.windTimer && !document.hidden){
+        const activeAnim = !!(this.motion || this.step || this.flips.size || this.entryFx || (this.magicFx && this.magicFx.length));
+        const interval = activeAnim ? 16 : (visible.length > 90 ? 58 : 40);
+        this.windTimer=setTimeout(()=>{this.windTimer=0;if(!this.dead && !document.hidden && this.wrap.clientWidth > 0)this.schedule();}, interval);
       }
     }
     drawTerrain(g) {
@@ -861,9 +906,12 @@
         ctx.setLineDash([.15,.14]);ctx.stroke(this.boundary);
       }
       ctx.restore();
-      const shade=ctx.createRadialGradient(g.w*.48,g.h*.46,Math.min(g.w,g.h)*.27,g.w*.48,g.h*.48,Math.hypot(g.w,g.h)*.57);
-      shade.addColorStop(0,"rgba(10,24,17,0)");shade.addColorStop(1,"rgba(7,18,13,.33)");
-      ctx.fillStyle=shade;ctx.fillRect(0,0,g.w,g.h);
+      if (!this.vignetteCache || this.vignetteCache.w !== g.w || this.vignetteCache.h !== g.h) {
+        const shade = ctx.createRadialGradient(g.w*.48,g.h*.46,Math.min(g.w,g.h)*.27,g.w*.48,g.h*.48,Math.hypot(g.w,g.h)*.57);
+        shade.addColorStop(0,"rgba(10,24,17,0)");shade.addColorStop(1,"rgba(7,18,13,.33)");
+        this.vignetteCache = { w: g.w, h: g.h, grad: shade };
+      }
+      ctx.fillStyle=this.vignetteCache.grad;ctx.fillRect(0,0,g.w,g.h);
     }
     clearing(url) {
       if(!url)return null;
@@ -1068,7 +1116,10 @@
       this.focus=index;this.keyboard=true;
       if(takeFocus && document.activeElement!==this.wrap)this.wrap.focus({preventScroll:true});
       const cell=this.model.cells[index], col=index%this.model.cols, row=Math.floor(index/this.model.cols);
-      this.status.textContent=(names[col]||col+1)+(row+1)+". "+(cell.revealed||cell.campColor?cell.title||"Открытая клетка":"Закрытая клетка")+(this.reachable.has(index)?". Можно пойти.":".");
+      const openLbl = window.MutalesyeI18n?.t("openTile") || "Открытая клетка";
+      const closedLbl = window.MutalesyeI18n?.t("closedTile") || "Закрытая клетка";
+      const moveLbl = window.MutalesyeI18n?.t("boardCanMove") || "Можно пойти.";
+      this.status.textContent=(names[col]||col+1)+(row+1)+". "+(cell.revealed||cell.campColor?cell.title||openLbl:closedLbl)+(this.reachable.has(index)?". "+moveLbl:".");
       const g=this.layout();
       if(g){
         const x=g.left+(col+.5)*g.unit,y=g.top+(row+.5)*g.unit;
@@ -1188,8 +1239,7 @@
       },opt);
     }
     destroy() {
-      this.dead=true;this.chrome.abort();this.observer.disconnect();
-      if(this.frame)cancelAnimationFrame(this.frame);
+      this.dead=true;this.pauseLoop();this.chrome.abort();this.observer.disconnect();
       if(this.gl)this.gl.dispose();
       this.images.clear();this.wrap.remove();
     }
