@@ -57,10 +57,18 @@
       }
     });
     audio.addEventListener('ended', () => {
-      playAllMode = false; stopAtSec = null; activeChapterId = null; updatePlayerUI();
+      playAllMode = false; stopAtSec = null; activeChapterId = null;
+      if (window.ForestAudio?.setDucking) window.ForestAudio.setDucking(false);
+      updatePlayerUI();
     });
-    audio.addEventListener('pause', updatePlayerUI);
-    audio.addEventListener('play', updatePlayerUI);
+    audio.addEventListener('pause', () => {
+      if (window.ForestAudio?.setDucking) window.ForestAudio.setDucking(false);
+      updatePlayerUI();
+    });
+    audio.addEventListener('play', () => {
+      if (window.ForestAudio?.setDucking) window.ForestAudio.setDucking(true);
+      updatePlayerUI();
+    });
     return audio;
   }
 
@@ -94,6 +102,7 @@
   function stopVoiceover() {
     if (audio) audio.pause();
     playAllMode = false; stopAtSec = null; activeChapterId = null;
+    if (window.ForestAudio?.setDucking) window.ForestAudio.setDucking(false);
     updatePlayerUI();
   }
 

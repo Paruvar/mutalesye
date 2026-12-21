@@ -11,8 +11,12 @@
   let ambientStarted = false;
   let birdTimer = null;
   let melodyTimer = null;
+  let windVol = null;
   let bgmTrack = null;
   let bgmUsingFile = false;
+  let bgmDucked = false;
+  const BGM_VOL_NORMAL = 0.36;
+  const BGM_VOL_DUCKED = 0.06;
 
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -38,10 +42,17 @@
       sfxGain.connect(master);
     }
     if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      ctx.resume().then(() => {
+        if (!ambientStarted && enabled && ctx && ctx.state === 'running') startAmbient();
+        if (enabled && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
+          bgmTrack.play().catch(() => {});
+        }
+      }).catch(() => {});
     }
     if (!ambientStarted && ctx.state === 'running') {
       startAmbient();
+    } else if (enabled && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
+      bgmTrack.play().catch(() => {});
     }
     return ctx;
   }
@@ -70,18 +81,30 @@
     return buf;
   }
 
+  function applyBgmBalance() {
+    if (bgmTrack) {
+      bgmTrack.volume = bgmDucked ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
+    }
+    if (windVol && ctx) {
+      const targetWind = bgmUsingFile ? (bgmDucked ? 0.04 : 0.13) : (bgmDucked ? 0.10 : 0.42);
+      windVol.gain.setTargetAtTime(targetWind, ctx.currentTime, 0.35);
+    }
+  }
+
   function startBgmTrack() {
     if (bgmTrack) {
-      if (enabled && bgmUsingFile && bgmTrack.paused) bgmTrack.play().catch(() => {});
+      applyBgmBalance();
+      if (enabled && !document.hidden && bgmUsingFile && bgmTrack.paused) bgmTrack.play().catch(() => {});
       return;
     }
     try {
       const a = new Audio('assets/audio/forest-music.mp3');
       a.loop = true;
-      a.volume = 0.34;
+      a.volume = bgmDucked ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
       a.preload = 'auto';
       a.addEventListener('canplaythrough', () => {
         bgmUsingFile = true;
+        applyBgmBalance();
         if (enabled && !document.hidden) {
           stopSchedulers();
           a.play().catch(() => {});
@@ -89,9 +112,16 @@
       }, { once: true });
       a.addEventListener('error', () => {
         bgmUsingFile = false;
+        applyBgmBalance();
       }, { once: true });
       bgmTrack = a;
-      if (enabled && !document.hidden) a.play().then(() => { bgmUsingFile = true; stopSchedulers(); }).catch(() => {});
+      if (enabled && !document.hidden) {
+        a.play().then(() => {
+          bgmUsingFile = true;
+          stopSchedulers();
+          applyBgmBalance();
+        }).catch(() => {});
+      }
     } catch {}
   }
 
@@ -118,8 +148,8 @@
     lfo.connect(lfoGain);
     lfoGain.connect(windFilter.frequency);
 
-    const windVol = ctx.createGain();
-    windVol.gain.value = 0.42;
+    windVol = ctx.createGain();
+    windVol.gain.value = bgmUsingFile ? 0.13 : 0.42;
 
     windSrc.connect(windFilter);
     windFilter.connect(windVol);
@@ -127,8 +157,8 @@
     windSrc.start();
     lfo.start();
 
-    // 2. Soft Woodland Birdsong scheduler (restarts cleanly on toggle)
-    startSchedulers();
+    // 2. Soft Woodland Birdsong scheduler (fallback if external soundtrack is unavailable)
+    if (!bgmUsingFile) startSchedulers();
   }
 
   function stopSchedulers() {
@@ -289,6 +319,13 @@
     },
     unlock() {
       ensureContext();
+      if (enabled && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
+        bgmTrack.play().catch(() => {});
+      }
+    },
+    setDucking(val) {
+      bgmDucked = !!val;
+      applyBgmBalance();
     },
 
     // Tactile remote UI sounds
