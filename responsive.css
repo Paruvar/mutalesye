@@ -112,6 +112,7 @@ a,
 /* Tablet & Split-Window Declutter (<= 1179px): hide redundant Atlas/d6/Fullscreen pills (all inside Rules!) */
 @media (max-width: 1179px) {
   .mast nav a[href*="rules.html#cards"],
+  .mast nav #navDiceBtn,
   .mast nav #diceNavBtn,
   .mast nav #fullBtn {
     display: none !important;
@@ -257,22 +258,36 @@ button,
   /* Lobby Top Bar */
   .mast {
     min-height: 50px !important;
-    padding: max(4px, env(safe-area-inset-top)) 10px 4px !important;
-    gap: 6px !important;
+    padding: max(4px, env(safe-area-inset-top)) 8px 4px !important;
+    gap: 4px !important;
+  }
+  .mast .brand {
+    gap: 0 !important;
+  }
+  .mast .sigil {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 18px !important;
   }
   .mast .brand span:last-child {
     display: none;
   }
   .mast nav {
-    gap: 5px !important;
+    gap: 4px !important;
+    justify-content: flex-end !important;
+    flex: 1 1 auto !important;
   }
   .mast nav .navbtn,
   .mast nav .lang-select {
     height: 34px !important;
     min-height: 34px !important;
-    padding: 0 9px !important;
-    font-size: 0.76rem !important;
+    padding: 0 8px !important;
+    font-size: 0.74rem !important;
     gap: 4px !important;
+  }
+  .mast nav .lang-select {
+    padding: 0 4px 0 6px !important;
+    max-width: 66px !important;
   }
   .mast nav #skinsNavBtn .sk-nav-lbl {
     display: none !important;
