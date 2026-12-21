@@ -29,6 +29,95 @@ a,
   -webkit-tap-highlight-color: transparent;
 }
 
+/* --- 0b. Clean Universal Single-Line Top Bar (.mast) Across All Devices --- */
+.mast {
+  min-height: 58px !important;
+  padding: 6px clamp(12px, 2.4vw, 36px) !important;
+  gap: 10px !important;
+  flex-wrap: nowrap !important;
+}
+.mast .brand {
+  white-space: nowrap !important;
+  flex: none !important;
+  gap: 10px !important;
+  font-size: 1.04rem !important;
+}
+.mast nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+.mast nav::-webkit-scrollbar { display: none; }
+.mast nav .navbtn,
+.mast nav .lang-select {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  flex: none !important;
+  font: 650 0.84rem/1 system-ui, -apple-system, sans-serif !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 236, 184, 0.24) !important;
+  color: #f3f8f0 !important;
+}
+.mast nav .navbtn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 236, 184, 0.45) !important;
+}
+.mast nav .navbtn span {
+  font-size: 0.96em !important;
+  border: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  display: inline !important;
+  line-height: 1 !important;
+}
+.mast nav #onlineNavBtn {
+  background: rgba(74, 206, 148, 0.16) !important;
+  border-color: rgba(126, 236, 178, 0.48) !important;
+  color: #e4fff0 !important;
+}
+.mast nav #skinsNavBtn {
+  background: rgba(255, 216, 118, 0.15) !important;
+  border-color: rgba(255, 220, 128, 0.50) !important;
+  color: #ffedb3 !important;
+}
+.mast nav .lang-select {
+  padding: 0 10px !important;
+  cursor: pointer;
+}
+.mast nav #fullBtn {
+  width: 38px !important;
+  padding: 0 !important;
+  font-size: 1.08rem !important;
+}
+
+/* Keep cover eyebrow stacked cleanly above title on every screen size */
+.intro {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+
+/* Tablet & Split-Window Declutter (<= 1179px): hide redundant Atlas/d6/Fullscreen pills (all inside Rules!) */
+@media (max-width: 1179px) {
+  .mast nav a[href*="rules.html#cards"],
+  .mast nav #diceNavBtn,
+  .mast nav #fullBtn {
+    display: none !important;
+  }
+}
+
 /* --- 1. Liquid Glass Specular Rim & Tactile Swell (modern browsers, safe fallback on Tizen) --- */
 @supports ((backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px))) {
   html:not(.tizen-tv-native) .lobby-lower .panel,
@@ -118,24 +207,33 @@ button,
     display: flex !important;
     flex-direction: column !important;
     height: auto !important;
-    min-height: calc(100vh - 54px) !important;
-    min-height: calc(100dvh - 54px) !important;
+    min-height: calc(100vh - 58px) !important;
+    min-height: calc(100dvh - 58px) !important;
     overflow-y: auto !important;
   }
   .panorama {
     position: relative !important;
     inset: auto !important;
     width: 100% !important;
-    min-height: 310px !important;
-    height: 42vh !important;
+    min-height: 385px !important;
+    height: auto !important;
+    padding-top: 195px !important;
     flex: none;
   }
   .panorama-art {
-    background-position: 30% 24% !important;
+    background-position: 30% 14% !important;
+  }
+  .panorama:before {
+    background:
+      linear-gradient(0deg, rgba(10, 26, 22, 0.94) 0%, rgba(10, 26, 22, 0.58) 38%, rgba(10, 26, 22, 0.10) 64%, transparent 100%) !important;
   }
   .intro {
     width: 100% !important;
-    padding: 24px 20px 22px !important;
+    padding: 16px 22px 20px !important;
+  }
+  .intro h1 {
+    font-size: clamp(2.4rem, 6vw, 3.4rem) !important;
+    margin: 6px 0 6px !important;
   }
   .lobby-lower {
     grid-column: auto !important;
@@ -143,10 +241,14 @@ button,
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
-    padding: 16px 16px 36px !important;
+    padding: 14px 16px 36px !important;
     border-left: 0 !important;
     border-top: 1px solid rgba(255, 246, 218, 0.22) !important;
     box-shadow: none !important;
+  }
+  .lobby-lower .recent-games {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+    gap: 8px !important;
   }
 }
 
@@ -154,7 +256,7 @@ button,
 @media (max-width: 767px) {
   /* Lobby Top Bar */
   .mast {
-    min-height: 52px !important;
+    min-height: 50px !important;
     padding: max(4px, env(safe-area-inset-top)) 10px 4px !important;
     gap: 6px !important;
   }
@@ -163,25 +265,16 @@ button,
   }
   .mast nav {
     gap: 5px !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    scrollbar-width: none;
-    align-items: center;
   }
-  .mast nav::-webkit-scrollbar { display: none; }
-  .mast .navbtn {
-    min-height: 36px !important;
-    padding: 6px 9px !important;
-    font-size: 0.78rem !important;
-    white-space: nowrap;
-    flex: none;
+  .mast nav .navbtn,
+  .mast nav .lang-select {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 9px !important;
+    font-size: 0.76rem !important;
+    gap: 4px !important;
   }
-  .mast .lang-select {
-    min-height: 36px !important;
-    padding: 5px 6px !important;
-    font-size: 0.78rem !important;
-  }
-  .mast #fullBtn {
+  .mast nav #skinsNavBtn .sk-nav-lbl {
     display: none !important;
   }
 

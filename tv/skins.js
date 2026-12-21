@@ -835,7 +835,9 @@
 
   function refreshBadges() {
     const navBtn = document.getElementById('skinsNavBtn');
-    if (navBtn) navBtn.textContent = '✨ ' + st('btnSkins') + ' · 🪙' + profile.coins;
+    if (navBtn) {
+      navBtn.innerHTML = '✨ <span class="sk-nav-lbl">' + st('btnSkins') + '</span> 🪙' + profile.coins;
+    }
     if (modal && !modal.hidden) renderModal();
   }
 
