@@ -603,6 +603,18 @@ button,
   .rg-overlay {
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
   }
+  #tvRulesHeader {
+    padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)) !important;
+    gap: 8px !important;
+  }
+  #tvRulesHeader strong {
+    font-size: 0.96rem !important;
+  }
+  #tvRulesClose {
+    min-height: 36px !important;
+    padding: 5px 12px !important;
+    font-size: 0.84rem !important;
+  }
   .rg-shell {
     width: 100% !important;
     max-height: calc(100dvh - 12px) !important;
@@ -1042,5 +1054,18 @@ button,
     max-height: calc(100dvh - 12px) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
+  }
+  #tvRulesHeader {
+    padding: max(4px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)) !important;
+    min-height: 38px !important;
+    gap: 10px !important;
+  }
+  #tvRulesHeader strong {
+    font-size: 0.94rem !important;
+  }
+  #tvRulesClose {
+    min-height: 32px !important;
+    padding: 4px 12px !important;
+    font-size: 0.82rem !important;
   }
 }
