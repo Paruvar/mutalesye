@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1e1a">
+<meta name="description" content="Mutalesye — cozy hand-crafted tabletop forest adventure for 2–8 players (local & online). Coming soon to Steam, Google Play, Android TV, Apple App Store, LG webOS, Samsung Tizen & itch.io.">
+<meta property="og:title" content="Mutalesye · Coming Soon / Муталесье · Скоро релиз">
+<meta property="og:description" content="Tabletop forest adventure for 2–8 players — 117 illustrated tiles, 6 heroes, 25 carved skins, local & online multiplayer.">
+<meta property="og:image" content="assets/cover-hero.jpg">
+<title>Муталесье · Скоро релиз / Mutalesye · Coming Soon</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0c1815;
+    --bg2: #122620;
+    --glass: rgba(18, 38, 32, 0.68);
+    --glass-strong: rgba(13, 28, 24, 0.84);
+    --border: rgba(255, 232, 174, 0.22);
+    --border-bright: rgba(255, 224, 146, 0.48);
+    --gold: #f5d88b;
+    --gold2: #e2a248;
+    --mint: #89f0c8;
+    --text: #f3f7ef;
+    --muted: #b7c9be;
+    --shadow: 0 22px 60px rgba(0, 0, 0, 0.48);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(1200px 700px at 18% 0%, #1c3d32 0%, #0e1f1a 55%, #091311 100%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+
+  /* Floating fireflies */
+  .fireflies {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .fireflies span {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    background: radial-gradient(circle, #fff8c8 0%, #f5c962 45%, rgba(245,201,98,0) 75%);
+    box-shadow: 0 0 16px rgba(245, 216, 139, 0.8);
+    opacity: 0;
+    animation: drift var(--dur, 11s) ease-in-out infinite var(--delay, 0s);
+  }
+  @keyframes drift {
+    0%   { transform: translate3d(0, 20px, 0) scale(0.5); opacity: 0; }
+    25%  { opacity: 0.85; }
+    65%  { transform: translate3d(var(--dx, 35px), -70px, 0) scale(1.1); opacity: 0.65; }
+    100% { transform: translate3d(calc(var(--dx, 35px) * -0.5), -130px, 0) scale(0.4); opacity: 0; }
+  }
+
+  .page {
+    position: relative; z-index: 1;
+    max-width: 1180px; margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom));
+  }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; margin-bottom: 18px;
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700; font-size: 1.08rem; letter-spacing: 0.02em; color: var(--gold);
+    white-space: nowrap;
+  }
+  .brand-sigil {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(245,216,139,0.28), rgba(226,162,72,0.12));
+    border: 1px solid var(--border-bright);
+    color: var(--gold); font-size: 1rem;
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill-select, .pill-link {
+    appearance: none; -webkit-appearance: none;
+    height: 36px; padding: 0 13px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border);
+    color: var(--text); font-size: 0.88rem; font-weight: 600;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: background 0.18s, border-color 0.18s, transform 0.15s;
+  }
+  .pill-select { padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%); background-position: calc(100% - 14px) 15px, calc(100% - 9px) 15px; background-size: 5px 5px; background-repeat: no-repeat; }
+  .pill-select option { background: #122620; color: #f3f7ef; }
+  .pill-link:hover, .pill-select:hover { background: rgba(255, 232, 174, 0.14); border-color: var(--border-bright); }
+
+  /* Hero section */
+  .hero {
+    position: relative; overflow: hidden; border-radius: 26px;
+    border: 1px solid var(--border-bright);
+    box-shadow: var(--shadow);
+    min-height: 520px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; align-items: end;
+    background: #0f201b;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: url("assets/cover-hero.jpg") center 28% / cover no-repeat;
+    transform: scale(1.02);
+  }
+  .hero-shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(8, 18, 15, 0.90) 0%, rgba(10, 22, 18, 0.62) 48%, rgba(10, 22, 18, 0.22) 100%),
+      linear-gradient(0deg, rgba(8, 18, 15, 0.96) 0%, rgba(8, 18, 15, 0.25) 45%, rgba(8, 18, 15, 0.12) 100%);
+  }
+  .hero-content {
+    position: relative; z-index: 2; padding: 42px 38px 38px;
+  }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(12, 26, 22, 0.78);
+    border: 1px solid var(--border-bright);
+    color: var(--gold); font-size: 0.8rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    backdrop-filter: blur(10px);
+  }
+  .pulse-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--mint);
+    box-shadow: 0 0 0 0 rgba(137, 240, 200, 0.75);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(137, 240, 200, 0.75); }
+    70%  { box-shadow: 0 0 0 11px rgba(137, 240, 200, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(137, 240, 200, 0); }
+  }
+  h1 {
+    margin: 16px 0 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2.5rem, 5.2vw, 4.1rem);
+    line-height: 1.04; letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #fff8df 0%, #f5d88b 62%, #d89b44 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+  }
+  .hero-lead {
+    margin: 0 0 22px; max-width: 540px;
+    font-size: clamp(1rem, 1.45vw, 1.16rem);
+    color: #e4efe7;
+  }
+  .meta-chips {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px;
+  }
+  .chip {
+    padding: 6px 12px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 236, 184, 0.22);
+    font-size: 0.85rem; color: #f4f7f1; backdrop-filter: blur(8px);
+  }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn-primary, .btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border-radius: 14px; font-weight: 700; font-size: 0.96rem;
+    text-decoration: none; cursor: pointer; border: 1px solid transparent;
+    transition: transform 0.16s, box-shadow 0.2s, background 0.18s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffe79e 0%, #e5a142 100%);
+    color: #16231b; border-color: #fff3cb;
+    box-shadow: 0 10px 28px rgba(229, 161, 66, 0.34);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(229, 161, 66, 0.48); }
+  .btn-secondary {
+    background: rgba(16, 36, 30, 0.78); color: var(--text);
+    border-color: var(--border-bright); backdrop-filter: blur(12px);
+  }
+  .btn-secondary:hover { transform: translateY(-2px); background: rgba(255, 232, 174, 0.14); }
+
+  /* Right-side release status card inside hero */
+  .hero-side {
+    position: relative; z-index: 2; padding: 28px 30px 34px;
+    display: flex; justify-content: flex-end;
+  }
+  .release-card {
+    width: 100%; max-width: 390px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(20px) saturate(145%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    border: 1px solid var(--border-bright);
+    border-radius: 20px; padding: 20px 22px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  }
+  .release-card-title {
+    margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.15rem; color: var(--gold);
+  }
+  .release-card-sub {
+    margin: 0 0 14px; font-size: 0.88rem; color: var(--muted);
+  }
+  .progress-track {
+    height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.09);
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-fill {
+    width: 92%; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #6de2b3, #f5d88b);
+    box-shadow: 0 0 14px rgba(137, 240, 200, 0.55);
+  }
+  .progress-caption {
+    display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--mint); font-weight: 600;
+  }
+
+  /* Section styling */
+  section.block { margin-top: 28px; }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .section-head h2 {
+    margin: 0; font-family: Georgia, serif; font-size: clamp(1.35rem, 2.4vw, 1.8rem); color: var(--gold);
+  }
+  .section-head span { font-size: 0.9rem; color: var(--muted); }
+
+  /* Platforms grid */
+  .stores-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  }
+  .store-card {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px; border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    text-decoration: none;
+    transition: transform 0.18s, border-color 0.18s, background 0.18s;
+  }
+  .store-card.is-live { cursor: pointer; border-color: var(--border-bright); }
+  .store-card.is-live:hover { transform: translateY(-2px); background: rgba(255, 232, 174, 0.12); }
+  .store-card.is-soon { opacity: 0.94; cursor: default; }
+  .store-ico {
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px;
+    display: grid; place-items: center; font-size: 1.45rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 232, 174, 0.24);
+  }
+  .store-info { min-width: 0; flex: 1; }
+  .store-name { font-weight: 700; font-size: 1rem; color: var(--text); }
+  .store-sub { font-size: 0.82rem; color: var(--muted); }
+  .store-tag {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+    background: rgba(245, 216, 139, 0.14); color: var(--gold);
+    border: 1px solid rgba(245, 216, 139, 0.34);
+  }
+  .store-card.is-live .store-tag {
+    background: rgba(137, 240, 200, 0.18); color: var(--mint);
+    border-color: rgba(137, 240, 200, 0.48);
+  }
+
+  /* Heroes showcase strip */
+  .heroes-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+  }
+  .hero-tile {
+    padding: 14px 10px 12px; border-radius: 18px; text-align: center;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(12,26,22,0.72) 100%);
+    border: 1px solid var(--border);
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .hero-tile:hover { transform: translateY(-4px); border-color: var(--border-bright); }
+  .hero-tile img {
+    width: 100%; max-width: 112px; aspect-ratio: 1 / 1; object-fit: contain;
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+    display: block; margin: 0 auto 8px;
+  }
+  .hero-tile-name { font-weight: 700; font-size: 0.88rem; color: var(--gold); }
+  .hero-tile-role { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+  /* Features grid */
+  .features-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  }
+  .feat {
+    padding: 18px 18px 20px; border-radius: 18px;
+    background: var(--glass); border: 1px solid var(--border);
+  }
+  .feat-ico { font-size: 1.55rem; margin-bottom: 8px; }
+  .feat h3 { margin: 0 0 6px; font-size: 1rem; color: var(--gold); font-family: Georgia, serif; }
+  .feat p { margin: 0; font-size: 0.87rem; color: var(--muted); }
+
+  /* Physical edition banner */
+  .phys-banner {
+    margin-top: 28px; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--border-bright);
+    background:
+      linear-gradient(90deg, rgba(10, 22, 18, 0.94) 0%, rgba(10, 22, 18, 0.78) 55%, rgba(10, 22, 18, 0.45) 100%),
+      url("assets/menu-banner.jpg") center / cover no-repeat;
+    padding: 26px 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  .phys-banner h3 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.3rem; color: var(--gold); }
+  .phys-banner p { margin: 0; max-width: 620px; font-size: 0.93rem; color: #dbe9df; }
+
+  /* Footer */
+  footer {
+    margin-top: 34px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 232, 174, 0.16);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 0.85rem; color: var(--muted);
+  }
+  .foot-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .foot-links a { color: #b5eed9; text-decoration: none; }
+  .foot-links a:hover { text-decoration: underline; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    padding: 11px 18px; border-radius: 999px;
+    background: rgba(14, 32, 26, 0.94); border: 1px solid var(--border-bright);
+    color: var(--gold); font-weight: 600; font-size: 0.9rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .hero-content { padding: 30px 24px 16px; }
+    .hero-side { padding: 0 24px 26px; justify-content: flex-start; }
+    .release-card { max-width: 100%; }
+    .stores-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .heroes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 12px 14px 36px; }
+    .topbar { padding: 8px 12px; gap: 8px; }
+    .top-actions { flex-wrap: nowrap; gap: 6px; }
+    #tNavSupport { display: none; }
+    .pill-link, .pill-select { height: 32px; padding: 0 10px; font-size: 0.8rem; }
+    .pill-select { padding-right: 22px; background-position: calc(100% - 11px) 13px, calc(100% - 6px) 13px; }
+    .stores-grid, .features-grid { grid-template-columns: 1fr; }
+    .heroes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btn-primary, .btn-secondary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="fireflies" aria-hidden="true">
+  <span style="left:8%;top:72%;--dur:10s;--delay:0s;--dx:40px"></span>
+  <span style="left:22%;top:45%;--dur:13s;--delay:2s;--dx:-35px"></span>
+  <span style="left:41%;top:80%;--dur:11s;--delay:1.2s;--dx:50px"></span>
+  <span style="left:64%;top:35%;--dur:14s;--delay:3.5s;--dx:-40px"></span>
+  <span style="left:78%;top:68%;--dur:9.5s;--delay:0.8s;--dx:30px"></span>
+  <span style="left:91%;top:48%;--dur:12.5s;--delay:4s;--dx:-45px"></span>
+</div>
+
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-sigil" aria-hidden="true">✦</span>
+      <span id="tBrand">Муталесье</span>
+    </div>
+    <div class="top-actions">
+      <a class="pill-link" href="./physical/" id="tNavPhysical">🎲 Настольная d6</a>
+      <a class="pill-link" href="./support.html" id="tNavSupport">💬 Поддержка</a>
+      <select class="pill-select" id="langSel" aria-label="Language">
+        <option value="ru">RU</option>
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+        <option value="de">DE</option>
+        <option value="fr">FR</option>
+        <option value="pt">PT</option>
+        <option value="zh">ZH</option>
+        <option value="ja">JA</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+
+      <div class="hero-content">
+        <div class="status-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="tBadge">Скоро официальный релиз · v1.2</span>
+        </div>
+        <h1 id="tTitle">Муталесье</h1>
+        <p class="hero-lead" id="tLead">
+          Тёплое настольное приключение для 2–8 игроков за одним экраном и онлайн. Исследуйте живой лес из 117 карточек, открывайте 25 резных образов героев и приносите кристаллы в лагерь!
+        </p>
+        <div class="meta-chips" id="tChips"></div>
+        <div class="cta-row">
+          <a class="btn-primary" id="tPrimaryCta" href="./support.html">✨ Следить за релизом</a>
+          <button type="button" class="btn-secondary" id="tShareBtn">🔗 Поделиться ссылкой</button>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="release-card">
+          <h3 class="release-card-title" id="tCardTitle">Готовимся к запуску в магазинах</h3>
+          <p class="release-card-sub" id="tCardSub">
+            Игра прошла финальное тестирование. Сейчас оформляем страницы в официальных магазинах приложений для ПК, смартфонов и Smart TV.
+          </p>
+          <div class="progress-track"><div class="progress-fill"></div></div>
+          <div class="progress-caption">
+            <span id="tProgLeft">Релизный билд v1.2 готов</span>
+            <span>92%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <h2 id="tStoresTitle">Где выйдет игра</h2>
+        <span id="tStoresSub">Ссылки активируются по мере публикации в каждом магазине</span>
+      </div>
+      <div class="stores-grid" id="storesGrid"></div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <h2 id="tHeroesTitle">Герои и 25 резных скинов</h2>
+        <span id="tHeroesSub">Открывайте образы за Лесные монеты в партиях</span>
+      </div>
+      <div class="heroes-grid" id="heroesGrid"></div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <h2 id="tFeatTitle">Что внутри релизной версии</h2>
+        <span id="tFeatSub">0 рекламы · 0 сбора персональных данных · 8 языков</span>
+      </div>
+      <div class="features-grid" id="featuresGrid"></div>
+    </section>
+
+    <div class="phys-banner">
+      <div>
+        <h3 id="tPhysTitle">Есть физическая настольная коробка?</h3>
+        <p id="tPhysDesc">Раздел с полными правилами настольной версии, аудио-озвучкой и интерактивным 3D-кубиком d6 (1–3 успех) остаётся открытым бесплатно.</p>
+      </div>
+      <a class="btn-primary" href="./physical/" id="tPhysBtn">🎲 Открыть компаньон d6</a>
+    </div>
+  </main>
+
+  <footer>
+    <div>© 2026 CHE++ · <span id="tFootCopy">Муталесье — Настольное приключение</span></div>
+    <div class="foot-links">
+      <a href="./physical/" id="tFootPhys">Физическая версия d6</a>
+      <a href="./support.html" id="tFootSup">Поддержка</a>
+      <a href="./privacy.html" id="tFootPriv">Privacy Policy</a>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/**
+ * =========================================================================
+ * НАСТРОЙКИ РЕЛИЗА: вставляй ссылки по мере публикации в магазинах!
+ * Как только у площадки появится URL — карточка автоматически станет кнопкой.
+ * =========================================================================
+ */
+const RELEASE_CONFIG = {
+  contactUrl: './support.html', // Замени на Telegram-канал, лендинг или форму email, когда будет готова
+  stores: [
+    { id: 'itch',    icon: '🕹️', name: 'itch.io',            sub: 'Web / PC / Mac',        url: '' },
+    { id: 'steam',   icon: '🎮', name: 'Steam',              sub: 'Win / Mac / Steam Deck', url: '' },
+    { id: 'gplay',   icon: '🤖', name: 'Google Play',        sub: 'Android & Android TV',   url: '' },
+    { id: 'apple',   icon: '🍎', name: 'Apple App Store',    sub: 'iPhone / iPad / AirPlay', url: '' },
+    { id: 'lg',      icon: '📺', name: 'LG Content Store',   sub: 'LG Smart TV (webOS)',    url: '' },
+    { id: 'samsung', icon: '🖥️', name: 'Samsung Smart Hub',  sub: 'Samsung Smart TV',       url: '' }
+  ]
+};
+
+const HERO_CARDS = [
+  { img: 'assets/skins/pig-dragon.png',       key: 'pig' },
+  { img: 'assets/skins/archer-elf-mage.png',  key: 'archer' },
+  { img: 'assets/skins/engineer-steampunk.png', key: 'engineer' },
+  { img: 'assets/skins/raven-phoenix.png',    key: 'raven' },
+  { img: 'assets/skins/woodsman-spirit.png',  key: 'woodsman' },
+  { img: 'assets/skins/hermit-archmage.png',  key: 'hermit' }
+];
+
+const I18N = {
+  ru: {
+    brand: 'Муталесье', navPhys: '🎲 Настольная d6', navSup: '💬 Поддержка',
+    badge: 'Скоро официальный релиз · v1.2',
+    title: 'Муталесье',
+    lead: 'Тёплое настольное приключение для 2–8 игроков за одним экраном и онлайн. Исследуйте живой лес из 117 карточек, открывайте 25 резных образов героев и приносите кристаллы в лагерь!',
+    chips: ['👥 2–8 игроков', '🌐 Локально и онлайн', '🃏 117 карточек', '✨ 25 резных скинов', '🎵 Оркестровый OST'],
+    ctaPrimary: '✨ Следить за релизом', ctaShare: '🔗 Поделиться ссылкой',
+    cardTitle: 'Готовимся к запуску в магазинах',
+    cardSub: 'Релизная сборка v1.2 завершена. Сейчас оформляем страницы в официальных магазинах для ПК, смартфонов и Smart TV.',
+    progLeft: 'Релизный билд v1.2 готов',
+    storesTitle: 'Где выйдет игра', storesSub: 'Кнопки активируются по мере выхода в каждом магазине',
+    soon: 'Скоро', open: 'Открыть →',
+    heroesTitle: 'Герои и 25 резных скинов', heroesSub: 'Зарабатывайте Лесные монеты в партиях и открывайте наряды',
+    heroes: {
+      pig: ['Свинка', 'Проходит ловушки'], archer: ['Лучник', 'Выстрел через клетку'],
+      engineer: ['Инженер', 'Разведка тайлов'], raven: ['Ворон', 'Полёт над лесом'],
+      woodsman: ['Лесовичок', 'Переносит груз'], hermit: ['Отшельник', 'Защита поляны']
+    },
+    featTitle: 'Что внутри релизной версии', featSub: '0 рекламы · 0 сбора данных · 8 языков',
+    feats: [
+      ['🌐', 'Локально и онлайн', 'Играйте компанией до 8 человек за одним экраном ТВ/ПК или онлайн по коду комнаты без регистрации.'],
+      ['🌲', 'Живой сказочный лес', 'Колышущиеся кроны, облака, смена дня и ночи со светлячками и студийный оркестровый саундтрек.'],
+      ['🪵', '25 резных образов', 'Каждый герой выполнен в стиле деревянной миниатюры — от классики до мифических трансформаций.'],
+      ['🎲', 'Правила и 3D-кубик', 'Встроенный иллюстрированный атлас всех 117 карточек, озвучка правил и 3D-кубик d6.']
+    ],
+    physTitle: 'Есть физическая настольная коробка?',
+    physDesc: 'Раздел с правилами бумажной версии, аудио-озвучкой и интерактивным 3D-кубиком d6 (1–3 успех) остаётся открытым бесплатно.',
+    physBtn: '🎲 Открыть компаньон d6',
+    footCopy: 'Муталесье — Настольное приключение', footPhys: 'Физическая версия d6', footSup: 'Поддержка',
+    copied: 'Ссылка скопирована! Отправьте друзьям 🌲'
+  },
+  en: {
+    brand: 'Mutalesye', navPhys: '🎲 Physical d6', navSup: '💬 Support',
+    badge: 'Official Release Coming Soon · v1.2',
+    title: 'Mutalesye',
+    lead: 'A cozy, hand-crafted tabletop forest adventure for 2–8 players locally or online. Flip 117 illustrated tiles, unlock 25 carved wooden hero skins, and haul glowing crystals back to camp!',
+    chips: ['👥 2–8 Players', '🌐 Local & Online', '🃏 117 Tiles', '✨ 25 Carved Skins', '🎵 Orchestral OST'],
+    ctaPrimary: '✨ Release Updates', ctaShare: '🔗 Share Link',
+    cardTitle: 'Preparing Official Store Launch',
+    cardSub: 'Release build v1.2 is complete. We are currently publishing Mutalesye across PC, Mobile, and Smart TV storefronts.',
+    progLeft: 'Release build v1.2 ready',
+    storesTitle: 'Coming To', storesSub: 'Store links activate as each platform goes live',
+    soon: 'Soon', open: 'Open →',
+    heroesTitle: 'Heroes & 25 Carved Skins', heroesSub: 'Earn Forest Coins by playing matches to unlock outfits',
+    heroes: {
+      pig: ['Piglet', 'Runs past traps'], archer: ['Archer', 'Ranged shot'],
+      engineer: ['Engineer', 'Bonus scouting'], raven: ['Guide Raven', 'Flies over tiles'],
+      woodsman: ['Woodsman', 'Carries treasure'], hermit: ['Hermit', 'Sanctuary shield']
+    },
+    featTitle: 'Inside Release v1.2', featSub: 'Zero ads · Zero data tracking · 8 languages',
+    feats: [
+      ['🌐', 'Local & Online Play', 'Gather 2–8 players on one TV/PC screen or create an instant online room with a 6-digit code — no login needed.'],
+      ['🌲', 'Living Forest Board', 'Swaying treetops, drifting clouds, Day/Night cycle with fireflies, and a studio orchestral forest soundtrack.'],
+      ['🪵', '25 Carved Miniatures', 'Hand-crafted wooden tabletop style for all 6 heroes — earn coins in matches to unlock new looks.'],
+      ['🎲', 'Rules & 3D d6 Die', 'Illustrated 117-card Forest Atlas, voiced rules guide, and tactile 3D d6 die built right in.']
+    ],
+    physTitle: 'Own the Physical Tabletop Edition?',
+    physDesc: 'Our companion page with physical edition rules, voiceover narration, and interactive 3D d6 die remains free and open.',
+    physBtn: '🎲 Open d6 Companion',
+    footCopy: 'Mutalesye — Tabletop Forest Adventure', footPhys: 'Physical d6 Edition', footSup: 'Support',
+    copied: 'Link copied to clipboard! 🌲'
+  },
+  es: {
+    brand: 'Mutalesye', navPhys: '🎲 Edición Física d6', navSup: '💬 Soporte',
+    badge: 'Lanzamiento oficial muy pronto · v1.2',
+    title: 'Mutalesye',
+    lead: 'Una acogedora aventura de mesa para 2–8 jugadores en local u online. Descubre 117 losetas ilustradas, desbloquea 25 skins tallados en madera y lleva cristales a tu campamento.',
+    chips: ['👥 2–8 Jugadores', '🌐 Local y Online', '🃏 117 Losetas', '✨ 25 Skins', '🎵 Banda Sonora'],
+    ctaPrimary: '✨ Novedades del lanzamiento', ctaShare: '🔗 Compartir enlace',
+    cardTitle: 'Preparando lanzamiento en tiendas',
+    cardSub: 'La versión v1.2 está lista. Estamos publicando las páginas oficiales para PC, móvil y Smart TV.',
+    progLeft: 'Versión v1.2 lista',
+    storesTitle: 'Próximamente en', storesSub: 'Los enlaces se activarán al publicarse en cada tienda',
+    soon: 'Pronto', open: 'Abrir →',
+    heroesTitle: 'Héroes y 25 Skins Tallados', heroesSub: 'Gana Monedas del Bosque jugando para desbloquear atuendos',
+    heroes: {
+      pig: ['Cerdito', 'Esquiva trampas'], archer: ['Arquero', 'Disparo a distancia'],
+      engineer: ['Ingeniero', 'Explora extra'], raven: ['Cuervo', 'Vuela sobre claros'],
+      woodsman: ['Duende', 'Transporta tesoros'], hermit: ['Ermitaño', 'Escudo sagrado']
+    },
+    featTitle: 'Qué incluye la versión v1.2', featSub: 'Sin anuncios · Sin seguimiento · 8 idiomas',
+    feats: [
+      ['🌐', 'Local y Online', 'Hasta 8 jugadores en una pantalla o sala online por código sin registro.'],
+      ['🌲', 'Bosque Vivo', 'Árboles al viento, nubes, ciclo día/noche con luciérnagas y música orquestal.'],
+      ['🪵', '25 Miniaturas', 'Figuras de madera tallada para los 6 héroes con recompensas por partida.'],
+      ['🎲', 'Reglas y Dado 3D', 'Atlas ilustrado de 117 cartas y dado interactivo d6 integrado.']
+    ],
+    physTitle: '¿Tienes el juego de mesa físico?',
+    physDesc: 'La guía interactiva con reglas de mesa y dado 3D d6 sigue abierta gratis.',
+    physBtn: '🎲 Abrir compañero d6',
+    footCopy: 'Mutalesye — Aventura de Mesa', footPhys: 'Edición física d6', footSup: 'Soporte',
+    copied: '¡Enlace copiado! 🌲'
+  },
+  de: {
+    brand: 'Mutalesye', navPhys: '🎲 Tisch-Edition W6', navSup: '💬 Support',
+    badge: 'Offizieller Release bald · v1.2', title: 'Mutalesye',
+    lead: 'Gemütliches Brettspiel-Abenteuer für 2–8 Spieler lokal und online: 117 illustrierte Felder, 25 geschnitzte Helden-Skins und funkelnde Kristalle!',
+    chips: ['👥 2–8 Spieler', '🌐 Lokal & Online', '🃏 117 Felder', '✨ 25 Skins', '🎵 Orchester-OST'],
+    ctaPrimary: '✨ Release-Infos', ctaShare: '🔗 Link teilen',
+    cardTitle: 'Store-Veröffentlichung läuft', cardSub: 'Version v1.2 ist fertig — die offiziellen Store-Seiten für PC, Mobil & Smart TV werden eingerichtet.',
+    progLeft: 'Release-Build v1.2 bereit', storesTitle: 'Bald verfügbar auf', storesSub: 'Links werden nach Freigabe aktiv',
+    soon: 'Bald', open: 'Öffnen →',
+    heroesTitle: 'Helden & 25 Skins', heroesSub: 'Verdiene Waldmünzen beim Spielen',
+    heroes: { pig: ['Ferkel', 'Umgeht Fallen'], archer: ['Schütze', 'Fernschuss'], engineer: ['Ingenieur', 'Bonus-Spähen'], raven: ['Rabe', 'Fliegt weiter'], woodsman: ['Waldgeist', 'Trägt Schätze'], hermit: ['Eremit', 'Schutzkreis'] },
+    featTitle: 'Highlights v1.2', featSub: 'Werbefrei · Kein Tracking · 8 Sprachen',
+    feats: [['🌐', 'Lokal & Online', '2–8 Spieler an einem Bildschirm oder per Raumcode.'], ['🌲', 'Lebendiger Wald', 'Tag-Nacht-Wechsel, Wind und Orchester-Soundtrack.'], ['🪵', '25 Holz-Miniaturen', 'Liebevoll geschnitzte Skins zum Freischalten.'], ['🎲', 'Regeln & 3D-W6', 'Kartenatlas und interaktiver 3D-Würfel.']],
+    physTitle: 'Du besitzt das Brettspiel?', physDesc: 'Unsere Begleitseite mit Regeln und 3D-W6 bleibt kostenlos offen.', physBtn: '🎲 W6-Begleiter öffnen',
+    footCopy: 'Mutalesye — Brettspiel-Abenteuer', footPhys: 'Brettspiel W6', footSup: 'Support', copied: 'Link kopiert! 🌲'
+  },
+  fr: {
+    brand: 'Mutalesye', navPhys: '🎲 Version Physique d6', navSup: '💬 Support',
+    badge: 'Sortie officielle bientôt · v1.2', title: 'Mutalesye',
+    lead: 'Un jeu de plateau chaleureux pour 2 à 8 joueurs en local et en ligne : 117 tuiles illustrées, 25 skins sculptés en bois et des cristaux à rapporter !',
+    chips: ['👥 2–8 Joueurs', '🌐 Local & En ligne', '🃏 117 Tuiles', '✨ 25 Skins', '🎵 OST Orchestral'],
+    ctaPrimary: '✨ Suivre la sortie', ctaShare: '🔗 Partager',
+    cardTitle: 'Lancement en boutique en cours', cardSub: 'La version v1.2 est prête. Nous préparons les pages officielles PC, Mobile et Smart TV.',
+    progLeft: 'Version v1.2 prête', storesTitle: 'Bientôt disponible sur', storesSub: 'Les liens s’activeront dès la publication',
+    soon: 'Bientôt', open: 'Ouvrir →',
+    heroesTitle: 'Héros & 25 Skins Sculptés', heroesSub: 'Gagnez des pièces en jouant pour débloquer des tenues',
+    heroes: { pig: ['Porcelet', 'Évite les pièges'], archer: ['Archer', 'Tir à distance'], engineer: ['Ingénieur', 'Éclaireur'], raven: ['Corbeau', 'Survole la forêt'], woodsman: ['Lutin', 'Porte le butin'], hermit: ['Ermite', 'Bouclier sacré'] },
+    featTitle: 'Contenu de la v1.2', featSub: 'Sans pub · Sans suivi · 8 langues',
+    feats: [['🌐', 'Local & En ligne', '2 à 8 joueurs sur un écran ou par code de salle.'], ['🌲', 'Forêt vivante', 'Cycle jour/nuit, lucioles et bande-son orchestrale.'], ['🪵', '25 Figurines', 'Style bois sculpté avec tenues à débloquer.'], ['🎲', 'Règles & Dé 3D', 'Atlas complet des 117 cartes et dé 3D d6.']],
+    physTitle: 'Vous avez la boîte de jeu ?', physDesc: 'La page compagnon avec règles et dé 3D d6 reste accessible gratuitement.', physBtn: '🎲 Compagnon d6',
+    footCopy: 'Mutalesye — Aventure de Plateau', footPhys: 'Édition physique d6', footSup: 'Support', copied: 'Lien copié ! 🌲'
+  },
+  pt: {
+    brand: 'Mutalesye', navPhys: '🎲 Edição Física d6', navSup: '💬 Suporte',
+    badge: 'Lançamento oficial em breve · v1.2', title: 'Mutalesye',
+    lead: 'Jogo de tabuleiro acolhedor para 2–8 jogadores local e online: 117 peças ilustradas, 25 skins esculpidas em madeira e cristais brilhantes!',
+    chips: ['👥 2–8 Jogadores', '🌐 Local & Online', '🃏 117 Peças', '✨ 25 Skins', '🎵 Trilha Orquestral'],
+    ctaPrimary: '✨ Novidades', ctaShare: '🔗 Compartilhar',
+    cardTitle: 'Preparando estreia nas lojas', cardSub: 'Versão v1.2 concluída. Estamos publicando nas lojas oficiais de PC, celular e Smart TV.',
+    progLeft: 'Build v1.2 pronto', storesTitle: 'Em breve em', storesSub: 'Links ativados conforme cada loja aprovar',
+    soon: 'Em breve', open: 'Abrir →',
+    heroesTitle: 'Heróis e 25 Skins', heroesSub: 'Ganhe Moedas da Floresta jogando partidas',
+    heroes: { pig: ['Porquinho', 'Passa armadilhas'], archer: ['Arqueiro', 'Tiro à distância'], engineer: ['Engenheiro', 'Explora extra'], raven: ['Corvo', 'Voa sobre peças'], woodsman: ['Duende', 'Carrega cristais'], hermit: ['Eremita', 'Protege clareira'] },
+    featTitle: 'Destaques v1.2', featSub: 'Sem anúncios · Sem rastreio · 8 idiomas',
+    feats: [['🌐', 'Local e Online', '2–8 jogadores na mesma tela ou por código de sala.'], ['🌲', 'Floresta Viva', 'Ciclo dia/noite, vaga-lumes e trilha orquestral.'], ['🪵', '25 Miniaturas', 'Estilo madeira esculpida com visuais desbloqueáveis.'], ['🎲', 'Regras e Dado 3D', 'Atlas de 117 cartas e dado 3D d6 interativo.']],
+    physTitle: 'Tem o tabuleiro físico?', physDesc: 'O guia da edição física com regras e dado 3D d6 continua aberto grátis.', physBtn: '🎲 Abrir guia d6',
+    footCopy: 'Mutalesye — Aventura de Tabuleiro', footPhys: 'Edição física d6', footSup: 'Suporte', copied: 'Link copiado! 🌲'
+  },
+  zh: {
+    brand: '穆塔莱西耶', navPhys: '🎲 实体桌游 d6', navSup: '💬 支持',
+    badge: '正式版即将发布 · v1.2', title: '穆塔莱西耶',
+    lead: '适合 2–8 人同屏或在线联机的温馨奇幻森林桌游：探索 117 张手绘地块、解锁 25 款木雕英雄皮肤，将水晶带回营地！',
+    chips: ['👥 2–8 人游玩', '🌐 同屏与联机', '🃏 117 张地块', '✨ 25 款皮肤', '🎵 交响配乐'],
+    ctaPrimary: '✨ 关注上线动态', ctaShare: '🔗 复制链接',
+    cardTitle: '正在上线各大商店', cardSub: 'v1.2 正式版本已制作完成，正在向 PC、手机与智能电视商店提交审核。',
+    progLeft: 'v1.2 正式版已就绪', storesTitle: '即将登陆平台', storesSub: '商店审核通过后将自动开启下载链接',
+    soon: '即将上线', open: '前往 →',
+    heroesTitle: '6 位英雄与 25 款木雕皮肤', heroesSub: '通过游玩对局赢取森林金币免费解锁',
+    heroes: { pig: ['小猪', '穿越陷阱'], archer: ['弓箭手', '隔格射击'], engineer: ['工程师', '额外侦察'], raven: ['渡鸦', '飞越林地'], woodsman: ['林中精灵', '搬运宝物'], hermit: ['隐士', '守护林地'] },
+    featTitle: 'v1.2 版本特色', featSub: '零广告 · 零数据收集 · 8 种语言',
+    feats: [['🌐', '本地与在线联机', '支持 2–8 人同屏或通过房间码免注册在线联机。'], ['🌲', '生机森林棋盘', '随风摇曳的树冠、昼夜交替、萤火虫与交响原声。'], ['🪵', '25 款木雕造型', '手工木雕桌游质感，对局即可解锁丰富装扮。'], ['🎲', '规则与 3D 骰子', '内置 117 张图鉴、规则导览与互动 3D d6 骰子。']],
+    physTitle: '拥有实体桌游盒？', physDesc: '实体版规则说明与 3D d6 互动骰子助手页面持续免费开放。', physBtn: '🎲 打开 d6 助手',
+    footCopy: '穆塔莱西耶 — 奇幻森林桌游', footPhys: '实体桌游 d6', footSup: '技术支持', copied: '链接已复制！🌲'
+  },
+  ja: {
+    brand: 'ムタレシエ', navPhys: '🎲 ボード版 d6', navSup: '💬 サポート',
+    badge: 'まもなく正式リリース · v1.2', title: 'ムタレシエ',
+    lead: '2〜8人でローカル画面やオンライン対戦が楽しめる温かな森の探検ボードゲーム。117枚のタイルをめくり、25種類の木彫りスキンを解放して水晶を持ち帰ろう！',
+    chips: ['👥 2〜8人対戦', '🌐 ローカル＆オンライン', '🃏 117タイル', '✨ 25スキン', '🎵 オーケストラBGM'],
+    ctaPrimary: '✨ リリース情報を見る', ctaShare: '🔗 リンクを共有',
+    cardTitle: '各ストア公開準備中', cardSub: 'v1.2 リリース版が完成しました。現在PC・スマホ・スマートTV向けストアへ申請中です。',
+    progLeft: 'v1.2 ビルド完成', storesTitle: '配信予定ストア', storesSub: '公開され次第リンクが有効になります',
+    soon: '近日公開', open: '開く →',
+    heroesTitle: '6人の英雄と25種の木彫りスキン', heroesSub: '対局で森のコインを集めて衣装を解放',
+    heroes: { pig: ['こぶた', '罠を突破'], archer: ['弓使い', '遠距離射撃'], engineer: ['技師', '追加探索'], raven: ['カラス', '森を飛行'], woodsman: ['森の小人', '宝を運ぶ'], hermit: ['隠者', '聖域の守り'] },
+    featTitle: 'v1.2 の見どころ', featSub: '広告ゼロ · 追跡ゼロ · 8言語対応',
+    feats: [['🌐', 'ローカル＆オンライン', '1画面対戦もルームコードでのオンライン対戦も登録不要。'], ['🌲', '生きている森の盤面', '揺れる木々、昼夜サイクル、蛍とオーケストラBGM。'], ['🪵', '25種類の木彫りミニチュア', '温かみのある木彫りスタイルで多彩な衣装を収録。'], ['🎲', 'ルール＆3Dサイコロ', '117枚カード図鑑とインタラクティブ3D d6搭載。']],
+    physTitle: 'アナログ版をお持ちですか？', physDesc: '紙ボード版ルールと3D d6サイコロのコンパニオンページは無料で開放中です。', physBtn: '🎲 d6 コンパニオンを開く',
+    footCopy: 'ムタレシエ — 森の冒険ボードゲーム', footPhys: 'ボード版 d6', footSup: 'サポート', copied: 'リンクをコピーしました！🌲'
+  }
+};
+
+function detectLang() {
+  const saved = localStorage.getItem('mutalesye.lang');
+  if (saved && I18N[saved]) return saved;
+  const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return I18N[nav] ? nav : 'en';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function render(lang) {
+  const L = I18N[lang] || I18N.en;
+  document.documentElement.lang = lang;
+  document.getElementById('langSel').value = lang;
+  document.getElementById('tBrand').textContent = L.brand;
+  document.getElementById('tNavPhysical').textContent = L.navPhys;
+  document.getElementById('tNavSupport').textContent = L.navSup;
+  document.getElementById('tBadge').textContent = L.badge;
+  document.getElementById('tTitle').textContent = L.title;
+  document.getElementById('tLead').textContent = L.lead;
+  document.getElementById('tPrimaryCta').textContent = L.ctaPrimary;
+  document.getElementById('tPrimaryCta').href = RELEASE_CONFIG.contactUrl || './support.html';
+  document.getElementById('tShareBtn').textContent = L.ctaShare;
+  document.getElementById('tCardTitle').textContent = L.cardTitle;
+  document.getElementById('tCardSub').textContent = L.cardSub;
+  document.getElementById('tProgLeft').textContent = L.progLeft;
+  document.getElementById('tStoresTitle').textContent = L.storesTitle;
+  document.getElementById('tStoresSub').textContent = L.storesSub;
+  document.getElementById('tHeroesTitle').textContent = L.heroesTitle;
+  document.getElementById('tHeroesSub').textContent = L.heroesSub;
+  document.getElementById('tFeatTitle').textContent = L.featTitle;
+  document.getElementById('tFeatSub').textContent = L.featSub;
+  document.getElementById('tPhysTitle').textContent = L.physTitle;
+  document.getElementById('tPhysDesc').textContent = L.physDesc;
+  document.getElementById('tPhysBtn').textContent = L.physBtn;
+  document.getElementById('tFootCopy').textContent = L.footCopy;
+  document.getElementById('tFootPhys').textContent = L.footPhys;
+  document.getElementById('tFootSup').textContent = L.footSup;
+
+  document.getElementById('tChips').innerHTML = L.chips.map(c => `<span class="chip">${c}</span>`).join('');
+
+  document.getElementById('storesGrid').innerHTML = RELEASE_CONFIG.stores.map(s => {
+    const live = Boolean(s.url);
+    const tag = live ? L.open : L.soon;
+    const el = live ? 'a' : 'div';
+    const attrs = live ? `href="${s.url}" target="_blank" rel="noopener"` : '';
+    return `<${el} class="store-card ${live ? 'is-live' : 'is-soon'}" ${attrs}>
+      <div class="store-ico" aria-hidden="true">${s.icon}</div>
+      <div class="store-info"><div class="store-name">${s.name}</div><div class="store-sub">${s.sub}</div></div>
+      <span class="store-tag">${tag}</span>
+    </${el}>`;
+  }).join('');
+
+  document.getElementById('heroesGrid').innerHTML = HERO_CARDS.map(h => {
+    const [name, role] = L.heroes[h.key];
+    return `<div class="hero-tile">
+      <img src="${h.img}" alt="${name}" decoding="async">
+      <div class="hero-tile-name">${name}</div>
+      <div class="hero-tile-role">${role}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('featuresGrid').innerHTML = L.feats.map(([ico, title, desc]) => `
+    <article class="feat">
+      <div class="feat-ico" aria-hidden="true">${ico}</div>
+      <h3>${title}</h3>
+      <p>${desc}</p>
+    </article>`).join('');
+
+  document.getElementById('tShareBtn').onclick = async () => {
+    const url = location.href.replace(/coming-soon\.html$/i, '');
+    try {
+      if (navigator.share) { await navigator.share({ title: L.title, text: L.lead, url }); return; }
+      await navigator.clipboard.writeText(url);
+      showToast(L.copied);
+    } catch {
+      showToast(url);
+    }
+  };
+}
+
+document.getElementById('langSel').addEventListener('change', e => {
+  const v = e.target.value;
+  localStorage.setItem('mutalesye.lang', v);
+  render(v);
+});
+
+render(detectLang());
+</script>
+</body>
+</html>
