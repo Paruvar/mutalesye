@@ -189,6 +189,20 @@ dialog[open] {
 dialog.discovery[open] {
   animation: vpDialogIn 220ms var(--vp-ease) both;
 }
+/* Guarantee Discovery card modal is ALWAYS centered on all desktop/tablet/TV widths */
+@media (min-width: 768px) {
+  dialog.discovery {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(740px, 92vw) !important;
+    max-width: 92vw !important;
+    margin: 0 !important;
+  }
+}
 
 dialog .dialog-body .x {
   backdrop-filter: blur(8px);

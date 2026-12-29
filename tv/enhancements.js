@@ -8,11 +8,13 @@
   'use strict';
 
   /* =========================================================================
-   * 1. SERVICE WORKER REGISTRATION (100% Offline PWA)
+   * 1. SERVICE WORKER REGISTRATION (100% Offline PWA + Auto-Update Check)
    * ========================================================================= */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 

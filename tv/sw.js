@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.3.0) */
-const CACHE_NAME = 'mutalesye-v1.3.0';
+/* Mutalesye Offline PWA Service Worker (v1.3.3 — Network-First for code, Cache-First for media) */
+const CACHE_NAME = 'mutalesye-v1.3.3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -58,17 +58,34 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate for local assets so offline works 100% and online stays fresh
+  const isCodeOrHtml = req.mode === 'navigate'
+    || /\.(?:html|css|js|json)$/i.test(url.pathname)
+    || url.pathname.endsWith('/');
+
+  if (isCodeOrHtml) {
+    // Network-First: updates appear immediately online, with instant cache fallback offline
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' }).then(res => {
+        if (res && res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Cache-First for heavy static media (tiles, skins, audio, artwork)
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true });
-      const netPromise = fetch(req).then(res => {
-        if (res && res.ok && res.type === 'basic') {
-          cache.put(req, res.clone()).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || netPromise;
+      if (cached) return cached;
+      const res = await fetch(req);
+      if (res && res.ok && res.type === 'basic') {
+        cache.put(req, res.clone()).catch(() => {});
+      }
+      return res;
     })
   );
 });
