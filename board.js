@@ -598,11 +598,13 @@
       ctx.drawImage(midSprite, -midSize / 2, -midSize / 2, midSize, midSize);
       ctx.restore();
 
-      // Layer 3: Upper sunlit treetop crown (stronger parallax wind sway & independent twist)
+      // Layer 3: Upper sunlit treetop crown (stronger parallax wind sway, gentle diorama parallax & independent twist)
       const topSprite = sprites[(hash + 3) % sprites.length];
       const topSize = s * (0.86 + s2 * 0.16);
-      const topX = x + s * (0.56 + (s2 - 0.5) * 0.24) + gust * s * 0.062;
-      const topY = y + s * (0.44 + (s1 - 0.5) * 0.22) + wave1 * s * 0.024;
+      const pxShift = clamp((col - (this.cx || cols * 0.5)) * s * 0.012, -s * 0.07, s * 0.07);
+      const pyShift = clamp((row - (this.cy || 6)) * s * 0.012, -s * 0.07, s * 0.07);
+      const topX = x + s * (0.56 + (s2 - 0.5) * 0.24) + gust * s * 0.062 + pxShift;
+      const topY = y + s * (0.44 + (s1 - 0.5) * 0.22) + wave1 * s * 0.024 + pyShift;
       ctx.save();
       ctx.translate(topX, topY);
       ctx.rotate((s2 - 0.5) * 3.1 + gust * 0.095);
@@ -907,6 +909,16 @@
             const r = s * (1.28 + 0.06 * flicker);
             ctx.globalAlpha = localGlowMix * 0.26 * flicker;
             ctx.drawImage(lights.camp, cx - r, cy - r * 0.85, r * 2, r * 2);
+            // Tiny warm campfire embers drifting lazily upward at dusk & night
+            for (let em = 0; em < 3; em++) {
+              const ep = ((now * 0.00038 + item.i * 0.31 + em * 0.33) % 1);
+              const ex = cx + Math.sin(ep * 6.2 + em * 2.1 + item.i) * s * 0.14;
+              const ey = cy - ep * s * 0.62;
+              const ea = Math.sin(ep * Math.PI) * localGlowMix * 0.88;
+              ctx.globalAlpha = ea;
+              ctx.fillStyle = em === 0 ? "#fff2b2" : "#ffae48";
+              ctx.beginPath(); ctx.arc(ex, ey, Math.max(1.3, s * 0.024 * (1 - ep * 0.5)), 0, Math.PI * 2); ctx.fill();
+            }
           } else if (cell.pieces && cell.pieces.some(p => p.selected)) {
             const r = s * 1.15;
             ctx.globalAlpha = localGlowMix * 0.18;
@@ -918,6 +930,30 @@
             ctx.globalAlpha = localGlowMix * 0.36 * pulse;
             ctx.drawImage(lights.crystal, item.x + s * 0.72 - r, item.y + s * 0.28 - r, r * 2, r * 2);
           }
+        }
+        ctx.restore();
+      }
+      // Subtle diamond facet glint breathing across visible revealed crystals (all times of day)
+      if (visible && visible.length) {
+        const s = grid.unit;
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let idx = 0; idx < visible.length; idx++) {
+          const item = visible[idx];
+          if (!item.cell.revealed || !item.cell.crystal) continue;
+          const glintWave = Math.max(0, Math.sin(now * 0.0019 + item.i * 1.7));
+          const glint = Math.pow(glintWave, 6);
+          if (glint < 0.08) continue;
+          const gx = item.x + s * 0.79, gy = item.y + s * 0.20;
+          const gr = Math.max(3.5, s * 0.13) * (0.6 + glint * 0.65);
+          ctx.globalAlpha = glint * 0.82;
+          ctx.fillStyle = "#e8ffff";
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - gr); ctx.lineTo(gx + gr * 0.24, gy - gr * 0.24);
+          ctx.lineTo(gx + gr, gy); ctx.lineTo(gx + gr * 0.24, gy + gr * 0.24);
+          ctx.lineTo(gx, gy + gr); ctx.lineTo(gx - gr * 0.24, gy + gr * 0.24);
+          ctx.lineTo(gx - gr, gy); ctx.lineTo(gx - gr * 0.24, gy - gr * 0.24);
+          ctx.closePath(); ctx.fill();
         }
         ctx.restore();
       }
@@ -1400,7 +1436,7 @@
         const step=this.step?.to===i ? {x:unit*this.step.dx*(1-phase), y:unit*this.step.dy*(1-phase), hop, squash, tilt, isFlight: !!this.step.isFlight} : null;
         this.drawFigures(cell,x,y,unit,step,time);
       }
-      for(const {cell,x,y} of visible)if(cell.campColor)this.drawFlag(cell.campColor,x,y,unit,cell.deliveryCamp);
+      for(const {cell,x,y} of visible)if(cell.campColor)this.drawFlag(cell.campColor,x,y,unit,cell.deliveryCamp,time);
       if(this.step){
         if(k<1)this.schedule();
         else { this.spawnLandingDust(this.step.to); this.step=null; }
@@ -1474,6 +1510,12 @@
       p.imageSmoothingEnabled=true;
       p.imageSmoothingQuality="high";
       p.drawImage(image,0,0,s,s);
+      // Soft recessed woodland contact shade around clearing perimeter so tiles sit naturally in the moss
+      const rim=p.createRadialGradient(s*.5,s*.52,s*.24,s*.5,s*.5,s*.51);
+      rim.addColorStop(0,"rgba(8,22,15,0)");
+      rim.addColorStop(0.70,"rgba(8,22,15,0.12)");
+      rim.addColorStop(1,"rgba(6,18,12,0.46)");
+      p.fillStyle=rim;p.fillRect(0,0,s,s);
       p.globalCompositeOperation="destination-in";
       const mask=p.createRadialGradient(s*.5,s*.53,s*.25,s*.5,s*.5,s*.52);
       mask.addColorStop(0,"#000");mask.addColorStop(.55,"rgba(0,0,0,.90)");mask.addColorStop(1,"transparent");
@@ -1598,26 +1640,28 @@
       }
       ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle="rgba(37,37,17,.85)";ctx.lineWidth=Math.max(3.3,s*.063);ctx.stroke();
       ctx.strokeStyle=color;ctx.lineWidth=Math.max(1.6,s*.026);ctx.stroke();
+      const pulseDot = 0.78 + 0.22 * Math.sin(now * 0.0042 + index);
       if(reachable && !cell.pieces?.length){
-        const cx=x+s*.5,cy=y+s*.69,r=Math.max(2,s*.057);
+        const cx=x+s*.5,cy=y+s*.69,r=Math.max(2.2,s*.058)*pulseDot;
         ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r,cy);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r,cy);ctx.closePath();
-        ctx.fillStyle=gold;ctx.fill();ctx.strokeStyle="#5b4d27";ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle=hot?"#fff7d6":gold;ctx.fill();ctx.strokeStyle="#4d3f1d";ctx.lineWidth=1;ctx.stroke();
       }
       ctx.restore();
     }
-    drawFlag(color,x,y,s,deliveryCamp) {
+    drawFlag(color,x,y,s,deliveryCamp,time=0) {
       const ctx=this.figures,flagUnit=Math.max(34,s);
+      const wave = Math.sin((time || 0) * 0.0042 + x * 0.02) * 0.024;
       ctx.save();ctx.translate(x+s*.07,y+s*.17);ctx.scale(flagUnit,flagUnit);
       if (deliveryCamp) {
-        ctx.save();ctx.translate(0,-.23);
+        ctx.save();ctx.translate(0,-.23 + wave * 0.6);
         ctx.beginPath();ctx.moveTo(0,-.12);ctx.lineTo(.035,-.036);ctx.lineTo(.108,0);ctx.lineTo(.035,.033);
         ctx.lineTo(0,.12);ctx.lineTo(-.034,.034);ctx.lineTo(-.108,0);ctx.lineTo(-.034,-.034);ctx.closePath();
         ctx.fillStyle="#ffdd86";ctx.strokeStyle="#584219";ctx.lineWidth=.022;ctx.fill();ctx.stroke();ctx.restore();
       }
       ctx.beginPath();ctx.moveTo(0,-.19);ctx.lineTo(0,.34);ctx.strokeStyle="#271f16";ctx.lineWidth=.055;ctx.stroke();
       ctx.strokeStyle="#ddd1a2";ctx.lineWidth=.019;ctx.stroke();
-      ctx.beginPath();ctx.moveTo(.006,-.16);ctx.quadraticCurveTo(.12,-.22,.31,-.13);
-      ctx.lineTo(.235,-.022);ctx.lineTo(.31,.075);ctx.quadraticCurveTo(.165,.015,.006,.071);ctx.closePath();
+      ctx.beginPath();ctx.moveTo(.006,-.16);ctx.quadraticCurveTo(.12,-.22 + wave,.31,-.13 - wave);
+      ctx.lineTo(.235,-.022 + wave * 0.5);ctx.lineTo(.31,.075 - wave);ctx.quadraticCurveTo(.165,.015 + wave,.006,.071);ctx.closePath();
       ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="#332e21";ctx.lineWidth=.022;ctx.stroke();ctx.restore();
     }
     drawCargo(cargo,x,y,s) {
@@ -1710,11 +1754,18 @@
           const hop = step?.hop || 0;
           const hopRatio = clamp(hop / Math.max(1, s * 0.35), 0, 1);
           const shScale = 1 - hopRatio * 0.32;
-          ctx.beginPath();ctx.ellipse(cx+s*.015,anchorY+s*.01,s*.30*shScale,s*.101*shScale,0,0,2*Math.PI);
-          ctx.fillStyle="rgba(19,24,15,"+(0.65 - hopRatio * 0.28).toFixed(2)+")";ctx.fill();
+          // Directional sun/moon cast shadow + tight ambient occlusion under the carved stand
+          const sunOffX = ((window.__mutalesyeAtmos?.phase ?? 0.35) - 0.5) * s * 0.14;
+          ctx.beginPath();ctx.ellipse(cx+sunOffX,anchorY+s*.022,s*.33*shScale,s*.115*shScale,0,0,2*Math.PI);
+          ctx.fillStyle="rgba(8,14,10,"+(0.34 - hopRatio * 0.16).toFixed(2)+")";ctx.fill();
+          ctx.beginPath();ctx.ellipse(cx+s*.01,anchorY+s*.008,s*.27*shScale,s*.092*shScale,0,0,2*Math.PI);
+          ctx.fillStyle="rgba(14,20,12,"+(0.56 - hopRatio * 0.24).toFixed(2)+")";ctx.fill();
+          // Colored wooden pedestal base with subtle brushed bevel highlight
           ctx.beginPath();ctx.ellipse(cx,anchorY-s*.014-hop*0.35,s*.251,s*.086,0,0,2*Math.PI);
           ctx.fillStyle=lead.color||"#af9856";ctx.fill();
-          ctx.strokeStyle=lead.selected?"#ffedac":"rgba(41,39,25,.9)";ctx.lineWidth=Math.max(1.4,s*.029);ctx.stroke();
+          ctx.strokeStyle=lead.selected?"#fff0b8":"rgba(34,32,20,.92)";ctx.lineWidth=Math.max(1.5,s*.029);ctx.stroke();
+          ctx.beginPath();ctx.ellipse(cx,anchorY-s*.024-hop*0.35,s*.19,s*.048,0,Math.PI*1.12,Math.PI*1.88);
+          ctx.strokeStyle="rgba(255,248,220,0.42)";ctx.lineWidth=Math.max(1,s*.014);ctx.stroke();
           if(character){
             const breathe = (lead.selected && !step && !this.compactMotion) ? (1 + Math.sin(time * 0.0034) * 0.014) : 1;
             const sy = (step?.squash || 1) * breathe;

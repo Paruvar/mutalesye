@@ -1,0 +1,293 @@
+/* ============================================================================
+   Mutalesye Visual Polish Layer (v1.3.2)
+   Subtle, cohesive, studio-crafted micro-details across all UI surfaces:
+   Liquid-glass specular rims, refined antique-gold palette, tabular numerals,
+   spring modal motion, custom slim scrollbars, card & wardrobe luxury polish.
+   ============================================================================ */
+
+:root {
+  --vp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vp-rim: inset 0 1px 0 rgba(255, 246, 214, 0.22), inset 0 -1px 0 rgba(6, 14, 11, 0.45);
+  --vp-rim-gold: inset 0 1px 0 rgba(255, 250, 224, 0.65), inset 0 -2px 0 rgba(122, 74, 24, 0.42);
+  --vp-glass-shadow: 0 14px 36px rgba(4, 10, 8, 0.44), 0 2px 6px rgba(4, 10, 8, 0.28);
+  --vp-border-hair: rgba(245, 220, 158, 0.22);
+  --vp-border-active: rgba(248, 220, 146, 0.64);
+}
+
+/* 1. Crisp typography rendering & tabular numerals (zero jitter on counters) */
+html {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#round,
+#scoreTotal,
+.team-score-chip .chip-val,
+.sk-coins-badge,
+.sk-games-badge,
+.folio,
+.camp-scores strong,
+.segmented button {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Refined slim emerald-gold scrollbars everywhere (no clunky grey bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(235, 202, 134, 0.34) rgba(10, 22, 18, 0.22);
+}
+*::-webkit-scrollbar { width: 7px; height: 7px; }
+*::-webkit-scrollbar-track { background: rgba(10, 22, 18, 0.22); border-radius: 999px; }
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(242, 212, 144, 0.46), rgba(188, 152, 88, 0.36));
+  border-radius: 999px;
+  border: 1px solid rgba(10, 22, 18, 0.35);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(252, 226, 162, 0.68), rgba(214, 174, 102, 0.54));
+}
+
+/* 3. Cohesive Liquid-Glass Elevation & Specular Rim across HUD, Mast & Panels */
+.mast,
+.panel,
+.hud,
+.team-score-chip {
+  box-shadow: var(--vp-rim), var(--vp-glass-shadow);
+  transition: border-color 180ms var(--vp-ease), background 180ms var(--vp-ease), transform 160ms var(--vp-ease), box-shadow 200ms var(--vp-ease);
+}
+
+.mast .navbtn,
+.hud-button,
+.secondary,
+.commands .secondary {
+  border-color: var(--vp-border-hair);
+  box-shadow: var(--vp-rim), 0 4px 12px rgba(4, 10, 8, 0.26);
+  transition: background 180ms var(--vp-ease), border-color 180ms var(--vp-ease), transform 140ms var(--vp-ease), box-shadow 180ms var(--vp-ease);
+}
+
+.mast .navbtn:hover,
+.hud-button:hover,
+.secondary:hover,
+.commands .secondary:hover {
+  border-color: var(--vp-border-active);
+  box-shadow: var(--vp-rim), 0 6px 18px rgba(4, 10, 8, 0.36), 0 0 14px rgba(245, 214, 138, 0.14);
+}
+
+/* 4. Brushed Antique-Gold Primary Buttons with Tactile Specular Sheen */
+.primary,
+.commands .primary,
+.segmented button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #fce8b2 0%, #eac172 54%, #cf9d49 100%) !important;
+  color: #1c1912 !important;
+  border-color: #fff2c8 !important;
+  box-shadow: var(--vp-rim-gold), 0 8px 22px rgba(214, 154, 62, 0.28) !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.45);
+  transition: transform 150ms var(--vp-ease), box-shadow 180ms var(--vp-ease), filter 160ms var(--vp-ease);
+}
+
+.primary:hover,
+.commands .primary:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: var(--vp-rim-gold), 0 11px 28px rgba(228, 168, 72, 0.40) !important;
+}
+
+.primary:active,
+.commands .primary:active,
+.secondary:active,
+.hud-button:active {
+  transform: translateY(1px) scale(0.99) !important;
+}
+
+/* 5. Top Team Crystal Score Chips — Active Turn Glow & Refined Polish */
+.team-score-chip {
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid var(--vp-border-hair);
+}
+.team-score-chip.is-active {
+  border-color: var(--chip-team, #f5d88b) !important;
+  box-shadow: var(--vp-rim), 0 0 0 1px rgba(255, 236, 178, 0.25), 0 0 20px color-mix(in srgb, var(--chip-team, #f5d88b) 34%, transparent) !important;
+}
+.team-score-chip:hover {
+  transform: translateY(-1px);
+}
+
+/* 6. Left Hero Roster Cards — Soft Active Accent & Portrait Micro-Lift */
+#table .party.hud {
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+#table .roster-token {
+  position: relative;
+  overflow: visible;
+  transition: transform 160ms var(--vp-ease), border-color 180ms var(--vp-ease), background 180ms var(--vp-ease), box-shadow 200ms var(--vp-ease);
+}
+#table .roster-token::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 18%; bottom: 18%; width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--team, #f5d88b);
+  opacity: 0;
+  transition: opacity 180ms var(--vp-ease);
+}
+#table .roster-token[aria-pressed="true"]::before {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--team, #f5d88b);
+}
+#table .roster-token:hover {
+  border-color: rgba(250, 224, 156, 0.56);
+  transform: translateX(2px);
+}
+#table .roster-token .hero-avatar img {
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.48));
+  transition: transform 180ms var(--vp-ease);
+}
+#table .roster-token:hover .hero-avatar img,
+#table .roster-token[aria-pressed="true"] .hero-avatar img {
+  transform: scale(1.06) translateY(-1px);
+}
+#table .party-title .turn-color {
+  box-shadow: 0 0 10px var(--team, #f5d88b);
+}
+
+/* 7. Bottom Event Bar & Right Camera Rail — Cohesive Frosted Elegance */
+#table .field-message {
+  border-left: 3px solid var(--team, #f5d88b) !important;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  letter-spacing: 0.005em;
+}
+#table .navigation {
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border-color: var(--vp-border-hair);
+}
+#table .navigation button {
+  transition: background 150ms var(--vp-ease), color 150ms var(--vp-ease), transform 120ms var(--vp-ease);
+}
+#table .navigation button:hover {
+  color: #fff4cf;
+}
+
+/* 8. Smooth Spring-Like Modal Entrance & Refined Card Framing */
+@keyframes vpDialogIn {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.965); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes vpModalFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+dialog[open] {
+  animation: vpModalFadeIn 210ms var(--vp-ease) both;
+  box-shadow: var(--vp-rim), 0 30px 84px rgba(3, 8, 7, 0.78) !important;
+}
+dialog.discovery[open] {
+  animation: vpDialogIn 220ms var(--vp-ease) both;
+}
+
+dialog .dialog-body .x {
+  backdrop-filter: blur(8px);
+  transition: transform 160ms var(--vp-ease), background 160ms var(--vp-ease), border-color 160ms var(--vp-ease);
+}
+dialog .dialog-body .x:hover {
+  transform: rotate(90deg) scale(1.06);
+  border-color: var(--vp-border-active);
+}
+
+/* Card Discovery & Atlas bullets subtle polish */
+.tv-bullet {
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.08), 0 4px 14px rgba(0, 0, 0, 0.22);
+  transition: transform 160ms var(--vp-ease), border-color 160ms var(--vp-ease);
+}
+.tv-bullet:hover {
+  transform: translateX(2px);
+}
+.card-figure .eyebrow {
+  letter-spacing: 0.12em;
+  color: #e8c982;
+}
+.card-figure > img {
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 240, 194, 0.22), 0 0 28px rgba(236, 194, 114, 0.14);
+}
+
+/* 9. Hero Wardrobe & Online Modals — Collector Showcase Polish */
+.sk-shell,
+.ol-shell,
+.rg-shell {
+  box-shadow: var(--vp-rim), 0 32px 90px rgba(2, 7, 6, 0.82) !important;
+  animation: vpModalFadeIn 220ms var(--vp-ease) both;
+}
+.sk-card {
+  transition: transform 180ms var(--vp-ease), border-color 180ms var(--vp-ease), box-shadow 200ms var(--vp-ease) !important;
+}
+.sk-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--vp-rim), 0 14px 30px rgba(0, 0, 0, 0.42), 0 0 22px rgba(245, 214, 138, 0.12);
+}
+.sk-card-art {
+  background: radial-gradient(circle at 50% 58%, rgba(246, 220, 152, 0.16) 0%, rgba(16, 36, 30, 0.65) 62%, rgba(9, 20, 17, 0.88) 100%) !important;
+}
+.sk-card-art img {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.56));
+  transition: transform 220ms var(--vp-ease);
+}
+.sk-card:hover .sk-card-art img {
+  transform: scale(1.06) translateY(-3px);
+}
+
+/* 10. Lobby Cover, Inputs & Forest Atlas Polish */
+.panorama {
+  box-shadow: var(--vp-rim), 0 22px 54px rgba(3, 9, 8, 0.56);
+}
+.panorama .eyebrow {
+  letter-spacing: 0.13em;
+  backdrop-filter: blur(10px);
+}
+.panorama h1 {
+  text-shadow: 0 6px 26px rgba(4, 10, 8, 0.72), 0 1px 0 rgba(255, 248, 220, 0.25);
+}
+.session-label input,
+.settings select {
+  border-radius: 10px !important;
+  border-color: var(--vp-border-hair) !important;
+  transition: border-color 160ms var(--vp-ease), box-shadow 160ms var(--vp-ease);
+}
+.session-label input:focus,
+.settings select:focus {
+  outline: none;
+  border-color: var(--vp-border-active) !important;
+  box-shadow: 0 0 0 3px rgba(245, 214, 138, 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+.samples .sample {
+  transition: transform 170ms var(--vp-ease), border-color 170ms var(--vp-ease), box-shadow 180ms var(--vp-ease);
+}
+.samples .sample:hover {
+  transform: translateY(-3px);
+  border-color: var(--vp-border-active);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+.samples .sample img {
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog.discovery[open],
+  .sk-shell,
+  .ol-shell,
+  .rg-shell {
+    animation: none !important;
+  }
+  .sk-card:hover,
+  .samples .sample:hover,
+  .primary:hover {
+    transform: none !important;
+  }
+}

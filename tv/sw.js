@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './table-theme.css',
   './modern-cover.css',
   './tv.css',
+  './visual-polish.css',
   './responsive.css',
   './i18n.js',
   './locales-cards.js',
