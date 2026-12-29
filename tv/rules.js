@@ -57,7 +57,10 @@
     const form=elem('div',null,'catalog-filters'),q=elem('input'),select=elem('select');
     q.type='search';q.placeholder='Например, 100 или «рудник»';q.value=filter.search;
     const field=elem('label','Поиск'),category=elem('label','Действие');field.append(q);select.append(opt('','Все действия'));
-    groups.forEach(([name])=>select.append(opt(name,name)));select.value=filter.group;category.append(select);form.append(field,category);
+    groups.forEach(([name])=>select.append(opt(name,name)));select.value=filter.group;category.append(select);
+    const scanBtn=elem('button','📷 Найти карточку по фото','catalog-scan-btn');scanBtn.type='button';
+    scanBtn.onclick=()=>window.MutalesyeCardScanner?.open({assetPrefix:'./',mode:'rules'});
+    form.append(field,category,scanBtn);
     const counter=elem('p');counter.id='counter';counter.setAttribute('role','status');
     const grid=elem('div',null,'cards');article.append(form,counter,grid);
     function refresh(){
@@ -169,5 +172,7 @@
     mobile.value=selected;if(selected.startsWith('book-'))document.getElementById('printContents').open=true;
     window.scrollTo(0,0);article.focus({preventScroll:true});
   }
+  const mastScanBtn=document.getElementById('rulesScanBtn');
+  if(mastScanBtn)mastScanBtn.addEventListener('click',()=>window.MutalesyeCardScanner?.open({assetPrefix:'./',mode:'rules'}));
   window.addEventListener('hashchange',draw);draw();
 })();

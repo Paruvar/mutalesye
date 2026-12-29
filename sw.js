@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.3.3 — Network-First for code, Cache-First for media) */
-const CACHE_NAME = 'mutalesye-v1.3.3';
+/* Mutalesye Offline PWA Service Worker (v1.3.4 — Network-First for code, Cache-First for media + Card Scanner) */
+const CACHE_NAME = 'mutalesye-v1.3.4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,8 +26,10 @@ const CORE_ASSETS = [
   './app.js',
   './dice3d.js',
   './rules-guide.js',
+  './card-scanner.js',
   './tv.js',
   './enhancements.js',
+  './assets/card-fingerprints.json',
   './vendor/three.min.js',
   './vendor/peerjs.min.js',
   './assets/cover-hero.jpg',
