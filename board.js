@@ -452,78 +452,298 @@
       }
       ctx.restore();
     }
-    drawSunlight(grid, time) {
-      const ctx = this.figures;
-      const w = grid.w, h = grid.h;
+    getAtmosphereMode() {
+      const m = this.atmosMode || localStorage.getItem("mutalesye.atmosphere") || "auto";
+      return (m === "day" || m === "sunset" || m === "night") ? m : "auto";
+    }
+    setAtmosphereMode(mode) {
+      this.atmosMode = (mode === "day" || mode === "sunset" || mode === "night") ? mode : "auto";
+      try { localStorage.setItem("mutalesye.atmosphere", this.atmosMode); } catch {}
+      this.schedule();
+      return this.atmosMode;
+    }
+    cycleAtmosphereMode() {
+      const order = ["auto", "day", "sunset", "night"];
+      const cur = this.getAtmosphereMode();
+      return this.setAtmosphereMode(order[(order.indexOf(cur) + 1) % order.length]);
+    }
+    getAtmosphereState(time) {
       const now = time || 0;
-      // Full living Day & Night cycle (~110s total: Day -> Sunset -> Moonlit Night -> Dawn)
-      const cycle = (now * 0.0000091) % 1;
+      const mode = this.getAtmosphereMode();
+      const cycle = mode === "day" ? 0.24 : mode === "sunset" ? 0.495 : mode === "night" ? 0.72 : (now * 0.0000091) % 1;
       const smooth = (a, b, x) => {
         const t = clamp((x - a) / (b - a), 0, 1);
         return t * t * (3 - 2 * t);
       };
-
-      // Day: 0.00..0.52, Night: 0.52..1.00
       const isNight = cycle >= 0.52;
-      const sunsetMix = Math.sin(clamp((cycle - 0.42) / 0.16, 0, 1) * Math.PI);
-      const dawnMix = Math.sin(clamp((cycle - 0.90) / 0.10, 0, 1) * Math.PI);
-      const nightStrength = smooth(0.48, 0.60, cycle) * (1 - smooth(0.88, 0.99, cycle));
+      const sunsetMix = Math.sin(clamp((cycle - 0.40) / 0.19, 0, 1) * Math.PI);
+      const dawnMix = Math.sin(clamp((cycle - 0.89) / 0.11, 0, 1) * Math.PI);
+      const nightStrength = smooth(0.47, 0.60, cycle) * (1 - smooth(0.87, 0.99, cycle));
+      const warmMix = Math.max(sunsetMix, dawnMix);
+      const dayStrength = clamp(1 - nightStrength - warmMix * 0.45, 0, 1);
+      const phase = isNight ? (cycle - 0.52) / 0.48 : cycle / 0.52;
+      return { now, mode, cycle, isNight, sunsetMix, dawnMix, nightStrength, warmMix, dayStrength, phase };
+    }
+    ensureMistSprites() {
+      if (this.mistSprites) return this.mistSprites;
+      const makeMist = (innerRgba, midRgba) => {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 300;
+        const p = c.getContext("2d");
+        const blobs = [
+          [256, 150, 220, 118, 0.92],
+          [135, 168, 138, 86, 0.74],
+          [380, 162, 148, 88, 0.78],
+          [205, 112, 132, 74, 0.62],
+          [318, 118, 128, 72, 0.60],
+          [92, 142, 92, 60, 0.46],
+          [424, 146, 90, 58, 0.46]
+        ];
+        for (const [bx, by, rx, ry, a] of blobs) {
+          p.save();
+          p.translate(bx, by);
+          p.scale(1, ry / rx);
+          const g = p.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+          g.addColorStop(0, innerRgba.replace("A", (a * 0.72).toFixed(3)));
+          g.addColorStop(0.52, midRgba.replace("A", (a * 0.34).toFixed(3)));
+          g.addColorStop(1, midRgba.replace("A", "0"));
+          p.fillStyle = g;
+          p.beginPath();
+          p.arc(0, 0, rx, 0, Math.PI * 2);
+          p.fill();
+          p.restore();
+        }
+        return c;
+      };
+      this.mistSprites = {
+        day: makeMist("rgba(232, 248, 236, A)", "rgba(186, 226, 206, A)"),
+        warm: makeMist("rgba(255, 220, 172, A)", "rgba(255, 178, 124, A)"),
+        night: makeMist("rgba(154, 212, 232, A)", "rgba(86, 152, 188, A)")
+      };
+      return this.mistSprites;
+    }
+    ensureLightSprites() {
+      if (this.lightSprites) return this.lightSprites;
+      const makeRadial = (size, stops) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        const p = c.getContext("2d");
+        const r = size / 2;
+        const g = p.createRadialGradient(r, r, r * 0.04, r, r, r);
+        for (const [pos, col] of stops) g.addColorStop(pos, col);
+        p.fillStyle = g;
+        p.fillRect(0, 0, size, size);
+        return c;
+      };
+      this.lightSprites = {
+        camp: makeRadial(128, [
+          [0, "rgba(255, 242, 196, 0.96)"],
+          [0.24, "rgba(255, 194, 96, 0.68)"],
+          [0.58, "rgba(246, 134, 52, 0.24)"],
+          [1, "rgba(246, 134, 52, 0)"]
+        ]),
+        hero: makeRadial(128, [
+          [0, "rgba(255, 248, 214, 0.78)"],
+          [0.35, "rgba(255, 220, 140, 0.36)"],
+          [0.72, "rgba(210, 235, 175, 0.10)"],
+          [1, "rgba(210, 235, 175, 0)"]
+        ]),
+        crystal: makeRadial(112, [
+          [0, "rgba(220, 255, 255, 0.92)"],
+          [0.30, "rgba(118, 228, 255, 0.52)"],
+          [0.64, "rgba(148, 122, 255, 0.20)"],
+          [1, "rgba(148, 122, 255, 0)"]
+        ]),
+        pollen: makeRadial(32, [
+          [0, "rgba(255, 252, 224, 1)"],
+          [0.38, "rgba(255, 232, 152, 0.62)"],
+          [1, "rgba(255, 214, 118, 0)"]
+        ])
+      };
+      return this.lightSprites;
+    }
+    drawMist(grid, atmos) {
+      const ctx = this.figures;
+      const w = grid.w, h = grid.h;
+      const sprites = this.ensureMistSprites();
+      const sprite = atmos.nightStrength > 0.35 ? sprites.night : (atmos.warmMix > 0.22 ? sprites.warm : sprites.day);
+      const baseAlpha = 0.08 + atmos.warmMix * 0.11 + atmos.nightStrength * 0.16;
+      const t = atmos.now * 0.000014;
+      const layers = [
+        { x: 0.08, y: 0.16, sx: 1.05, sy: 0.55, sp: 0.72, a: 0.85 },
+        { x: 0.54, y: 0.78, sx: 1.22, sy: 0.62, sp: -0.56, a: 1.00 },
+        { x: 0.82, y: 0.32, sx: 0.98, sy: 0.54, sp: 0.48, a: 0.78 },
+        { x: 0.22, y: 0.88, sx: 1.30, sy: 0.66, sp: 0.62, a: 0.95 },
+        { x: 0.68, y: 0.08, sx: 1.15, sy: 0.52, sp: -0.44, a: 0.72 },
+        { x: 0.36, y: 0.52, sx: 0.88, sy: 0.46, sp: 0.36, a: 0.48 }
+      ];
+      const span = Math.max(w, h) * 0.52;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < layers.length; i++) {
+        const l = layers[i];
+        const drift = (l.x + t * l.sp) % 1.44;
+        const px = ((drift < 0 ? drift + 1.44 : drift) - 0.22) * w;
+        const py = l.y * h + Math.sin(atmos.now * 0.00035 + i * 1.6) * h * 0.028;
+        const dw = span * l.sx;
+        const dh = span * l.sy;
+        ctx.globalAlpha = clamp(baseAlpha * l.a, 0.02, 0.34);
+        ctx.drawImage(sprite, px - dw * 0.5, py - dh * 0.5, dw, dh);
+      }
+      // Soft atmospheric horizon mist along upper and lower forest edges
+      const edgeMist = ctx.createLinearGradient(0, 0, 0, h);
+      const mistRgb = atmos.nightStrength > 0.35 ? "112, 178, 212" : (atmos.warmMix > 0.22 ? "255, 198, 146" : "212, 240, 224");
+      const edgeA = (0.06 + atmos.nightStrength * 0.14 + atmos.warmMix * 0.08).toFixed(3);
+      edgeMist.addColorStop(0, "rgba(" + mistRgb + ", " + edgeA + ")");
+      edgeMist.addColorStop(0.28, "rgba(" + mistRgb + ", 0)");
+      edgeMist.addColorStop(0.74, "rgba(" + mistRgb + ", 0)");
+      edgeMist.addColorStop(1, "rgba(" + mistRgb + ", " + edgeA + ")");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = edgeMist;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+    drawGroundLights(grid, time, visible = []) {
+      const atmos = this.getAtmosphereState(time);
+      const localGlowMix = clamp(atmos.nightStrength * 1.05 + atmos.warmMix * 0.48, 0, 1);
+      if (localGlowMix <= 0.04 || !visible || !visible.length) return;
+      const ctx = this.context;
+      const lights = this.ensureLightSprites();
+      const s = grid.unit;
+      const now = atmos.now;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let idx = 0; idx < visible.length; idx++) {
+        const item = visible[idx];
+        const cell = item.cell;
+        const cx = item.x + s * 0.5;
+        const cy = item.y + s * 0.62;
+        const hasSelected = Boolean(cell.pieces && cell.pieces.some(p => p.selected));
+        if (cell.campColor) {
+          const flicker = 0.88 + 0.12 * Math.sin(now * 0.0072 + item.i * 1.9) * Math.cos(now * 0.0041 + item.i);
+          const r = s * (1.42 + 0.08 * flicker);
+          ctx.globalAlpha = localGlowMix * 0.68 * flicker;
+          ctx.drawImage(lights.camp, cx - r, cy - r * 0.92, r * 2, r * 2);
+        } else if (hasSelected) {
+          const r = s * 1.38;
+          ctx.globalAlpha = localGlowMix * 0.56;
+          ctx.drawImage(lights.hero, cx - r, cy - r * 0.92, r * 2, r * 2);
+        }
+        if (cell.revealed && cell.crystal) {
+          const pulse = 0.82 + 0.18 * Math.sin(now * 0.0046 + item.i * 2.3);
+          const r = s * 0.95;
+          ctx.globalAlpha = localGlowMix * 0.64 * pulse;
+          ctx.drawImage(lights.crystal, item.x + s * 0.72 - r, item.y + s * 0.28 - r, r * 2, r * 2);
+        }
+      }
+      ctx.restore();
+    }
+    drawSunlight(grid, time, visible = []) {
+      const ctx = this.figures;
+      const w = grid.w, h = grid.h;
+      const atmos = this.getAtmosphereState(time);
+      const { now, isNight, sunsetMix, dawnMix, nightStrength, warmMix, dayStrength, phase } = atmos;
 
       ctx.save();
 
-      // 1. Atmospheric tint: warm golden sunset/dawn OR cool mystical moonlit night
+      // 1. Rich Moonlit Night & Golden Sunset/Dawn atmospheric color grading
       if (nightStrength > 0.01) {
-        ctx.fillStyle = "rgba(12, 22, 52, " + (nightStrength * 0.36).toFixed(3) + ")";
+        // Deep velvet indigo-emerald night wash (crisp center, mystical deep midnight edges)
+        const nightGrad = ctx.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
+        nightGrad.addColorStop(0, "rgba(10, 26, 56, " + (nightStrength * 0.36).toFixed(3) + ")");
+        nightGrad.addColorStop(0.55, "rgba(8, 20, 48, " + (nightStrength * 0.52).toFixed(3) + ")");
+        nightGrad.addColorStop(1, "rgba(4, 11, 30, " + (nightStrength * 0.70).toFixed(3) + ")");
+        ctx.fillStyle = nightGrad;
         ctx.fillRect(0, 0, w, h);
       }
-      const warmMix = Math.max(sunsetMix, dawnMix);
       if (warmMix > 0.01) {
-        const wg = ctx.createLinearGradient(dawnMix > sunsetMix ? w : 0, 0, dawnMix > sunsetMix ? 0 : w, h);
-        wg.addColorStop(0, "rgba(255, 146, 74, " + (warmMix * 0.22).toFixed(3) + ")");
-        wg.addColorStop(0.55, "rgba(255, 194, 110, " + (warmMix * 0.10).toFixed(3) + ")");
-        wg.addColorStop(1, "rgba(42, 28, 72, " + (warmMix * 0.12).toFixed(3) + ")");
+        const fromRight = dawnMix > sunsetMix;
+        const wg = ctx.createLinearGradient(fromRight ? w : 0, 0, fromRight ? 0 : w, h);
+        wg.addColorStop(0, "rgba(255, 142, 68, " + (warmMix * 0.27).toFixed(3) + ")");
+        wg.addColorStop(0.45, "rgba(255, 196, 112, " + (warmMix * 0.13).toFixed(3) + ")");
+        wg.addColorStop(0.82, "rgba(98, 52, 114, " + (warmMix * 0.14).toFixed(3) + ")");
+        wg.addColorStop(1, "rgba(26, 22, 62, " + (warmMix * 0.18).toFixed(3) + ")");
         ctx.fillStyle = wg;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 2. Celestial light source (Sun by day, Moon by night) gliding RIGHT -> LEFT
-      // Kept strictly OFF-SCREEN above the top edge so only natural directional light & soft shafts enter the frame
-      const phase = isNight ? (cycle - 0.52) / 0.48 : cycle / 0.52;
+      // 2. Multi-layer drifting woodland mist / haze
+      this.drawMist(grid, atmos);
+
+      // 3. Subtle upper atmospheric bloom above camps & crystals (main ground light sits UNDER heroes so figurines stay crisp!)
+      const localGlowMix = clamp(nightStrength * 1.05 + warmMix * 0.45, 0, 1);
+      if (localGlowMix > 0.04 && visible && visible.length) {
+        const lights = this.ensureLightSprites();
+        const s = grid.unit;
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let idx = 0; idx < visible.length; idx++) {
+          const item = visible[idx];
+          const cell = item.cell;
+          const cx = item.x + s * 0.5;
+          const cy = item.y + s * 0.64;
+          if (cell.campColor) {
+            const flicker = 0.88 + 0.12 * Math.sin(now * 0.0072 + item.i * 1.9) * Math.cos(now * 0.0041 + item.i);
+            const r = s * (1.28 + 0.06 * flicker);
+            ctx.globalAlpha = localGlowMix * 0.26 * flicker;
+            ctx.drawImage(lights.camp, cx - r, cy - r * 0.85, r * 2, r * 2);
+          } else if (cell.pieces && cell.pieces.some(p => p.selected)) {
+            const r = s * 1.15;
+            ctx.globalAlpha = localGlowMix * 0.18;
+            ctx.drawImage(lights.hero, cx - r, cy - r * 0.85, r * 2, r * 2);
+          }
+          if (cell.revealed && cell.crystal) {
+            const pulse = 0.82 + 0.18 * Math.sin(now * 0.0046 + item.i * 2.3);
+            const r = s * 0.85;
+            ctx.globalAlpha = localGlowMix * 0.36 * pulse;
+            ctx.drawImage(lights.crystal, item.x + s * 0.72 - r, item.y + s * 0.28 - r, r * 2, r * 2);
+          }
+        }
+        ctx.restore();
+      }
+
+      // 4. Celestial light source (Sun by day, Moon by night) gliding RIGHT -> LEFT above top edge
       const bodyX = w * (1.28 - phase * 1.56);
       const arc = Math.sin(phase * Math.PI);
-      const bodyY = -h * 0.48;
-      const radius = Math.max(w, h) * 1.18;
+      const bodyY = -h * 0.44;
+      const radius = Math.max(w, h) * 1.24;
 
       ctx.globalCompositeOperation = "screen";
-      const glow = ctx.createRadialGradient(bodyX, bodyY, radius * 0.12, bodyX, bodyY, radius);
+      const glow = ctx.createRadialGradient(bodyX, bodyY, radius * 0.10, bodyX, bodyY, radius);
       if (!isNight) {
-        const sunAlpha = (0.19 - sunsetMix * 0.03) * Math.max(0.28, arc);
-        glow.addColorStop(0, "rgba(255, 244, 194, " + sunAlpha.toFixed(3) + ")");
-        glow.addColorStop(0.45, "rgba(255, 224, 148, " + (sunAlpha * 0.52).toFixed(3) + ")");
-        glow.addColorStop(0.82, "rgba(255, 200, 122, " + (sunAlpha * 0.14).toFixed(3) + ")");
-        glow.addColorStop(1, "rgba(255, 200, 122, 0)");
+        const sunAlpha = (0.26 - sunsetMix * 0.02) * Math.max(0.32, arc);
+        glow.addColorStop(0, "rgba(255, 246, 202, " + sunAlpha.toFixed(3) + ")");
+        glow.addColorStop(0.42, "rgba(255, 222, 142, " + (sunAlpha * 0.56).toFixed(3) + ")");
+        glow.addColorStop(0.78, "rgba(255, 196, 114, " + (sunAlpha * 0.18).toFixed(3) + ")");
+        glow.addColorStop(1, "rgba(255, 196, 114, 0)");
       } else {
-        const moonAlpha = 0.16 * Math.max(0.28, arc);
-        glow.addColorStop(0, "rgba(204, 232, 255, " + moonAlpha.toFixed(3) + ")");
-        glow.addColorStop(0.45, "rgba(142, 196, 255, " + (moonAlpha * 0.48).toFixed(3) + ")");
-        glow.addColorStop(0.82, "rgba(104, 152, 236, " + (moonAlpha * 0.14).toFixed(3) + ")");
-        glow.addColorStop(1, "rgba(104, 152, 236, 0)");
+        const moonAlpha = 0.23 * Math.max(0.32, arc);
+        glow.addColorStop(0, "rgba(216, 240, 255, " + moonAlpha.toFixed(3) + ")");
+        glow.addColorStop(0.42, "rgba(146, 204, 255, " + (moonAlpha * 0.52).toFixed(3) + ")");
+        glow.addColorStop(0.78, "rgba(96, 154, 232, " + (moonAlpha * 0.18).toFixed(3) + ")");
+        glow.addColorStop(1, "rgba(96, 154, 232, 0)");
       }
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      // 3. Wide, gentle directional light shafts sweeping from the off-screen Sun/Moon
-      const beamCount = 3;
-      const beamColorTop = isNight ? "rgba(186, 224, 255, " : "rgba(255, 246, 200, ";
-      const beamColorMid = isNight ? "rgba(130, 184, 248, " : "rgba(255, 232, 168, ";
-      const beamStrength = (isNight ? 0.065 : 0.085) * Math.max(0.25, arc);
-      const tilt = (phase - 0.5) * 0.52;
+      // 5. Volumetric directional God-Rays sweeping gently across the forest
+      const beamCount = 5;
+      const beamColorTop = isNight
+        ? "rgba(182, 228, 255, "
+        : (warmMix > 0.25 ? "rgba(255, 214, 154, " : "rgba(255, 248, 204, ");
+      const beamColorMid = isNight
+        ? "rgba(124, 186, 246, "
+        : (warmMix > 0.25 ? "rgba(255, 174, 112, " : "rgba(255, 230, 158, ");
+      const beamBase = (isNight ? 0.088 : (0.125 + warmMix * 0.035)) * Math.max(0.28, arc);
+      const tilt = (phase - 0.5) * 0.54;
       for (let i = 0; i < beamCount; i++) {
-        const startX = w * (0.22 + i * 0.30) + (0.5 - phase) * w * 0.38;
-        const startY = -h * 0.08;
-        const len = Math.max(w, h) * 1.25;
-        const angle = Math.PI * 0.5 + tilt + (i - 1) * 0.04;
-        const halfW = w * 0.11;
+        const shimmer = 0.78 + 0.22 * Math.sin(now * 0.00075 + i * 1.45);
+        const beamStrength = beamBase * shimmer * (i % 2 === 0 ? 1.0 : 0.72);
+        const startX = w * (0.10 + i * 0.21) + (0.5 - phase) * w * 0.36;
+        const startY = -h * 0.10;
+        const len = Math.max(w, h) * 1.32;
+        const angle = Math.PI * 0.5 + tilt + (i - 2) * 0.035;
+        const halfW = w * (i % 2 === 0 ? 0.095 : 0.062);
         const ex = startX + Math.cos(angle) * len;
         const ey = startY + Math.sin(angle) * len;
         const nx = -Math.sin(angle) * halfW;
@@ -531,33 +751,76 @@
 
         const bg = ctx.createLinearGradient(startX, startY, ex, ey);
         bg.addColorStop(0, beamColorTop + beamStrength.toFixed(3) + ")");
-        bg.addColorStop(0.5, beamColorMid + (beamStrength * 0.35).toFixed(3) + ")");
+        bg.addColorStop(0.45, beamColorMid + (beamStrength * 0.42).toFixed(3) + ")");
         bg.addColorStop(1, beamColorMid + "0)");
         ctx.fillStyle = bg;
         ctx.beginPath();
-        ctx.moveTo(startX - nx * 0.85, startY - ny * 0.85);
-        ctx.lineTo(startX + nx * 0.85, startY + ny * 0.85);
-        ctx.lineTo(ex + nx * 1.35, ey + ny * 1.35);
-        ctx.lineTo(ex - nx * 1.35, ey - ny * 1.35);
+        ctx.moveTo(startX - nx * 0.72, startY - ny * 0.72);
+        ctx.lineTo(startX + nx * 0.72, startY + ny * 0.72);
+        ctx.lineTo(ex + nx * 1.55, ey + ny * 1.55);
+        ctx.lineTo(ex - nx * 1.55, ey - ny * 1.55);
         ctx.closePath();
         ctx.fill();
       }
 
-      // 4. Twinkling night fireflies dancing over the forest during twilight & night (cached sprites)
-      if (nightStrength > 0.08) {
+      // 6a. Daytime sunlit pollen / golden dust motes drifting through the rays
+      if (dayStrength > 0.12) {
+        const pollen = this.ensureLightSprites().pollen;
+        const pt = now * 0.00028;
+        for (let m = 0; m < 18; m++) {
+          const sx = ((m * 0.6180339 + pt * (0.22 + (m % 3) * 0.08)) % 1.1) - 0.05;
+          const sy = ((m * 0.381966 + 0.13 + pt * 0.09) % 1.08) - 0.04;
+          const mx = sx * w + Math.sin(now * 0.0009 + m * 2.1) * 18;
+          const my = sy * h + Math.cos(now * 0.0008 + m * 1.7) * 14;
+          const glint = 0.35 + 0.65 * Math.max(0, Math.sin(now * 0.0018 + m * 2.7));
+          const r = 4.5 + (m % 3) * 2.6;
+          ctx.globalAlpha = dayStrength * glint * 0.56;
+          ctx.drawImage(pollen, mx - r, my - r, r * 2, r * 2);
+        }
+      }
+
+      // 6b. Lush Bioluminescent Fireflies (34 fireflies + luminous trails + night stars) during Dusk, Night & Dawn
+      const fireflyMix = clamp(nightStrength * 1.15 + warmMix * 0.58, 0, 1);
+      if (fireflyMix > 0.05) {
         const fireflies = this.ensureFireflySprites();
-        const ft = now * 0.0006;
-        for (let f = 0; f < 16; f++) {
-          const seedA = (f * 0.6180339) % 1;
-          const seedB = ((f * 0.381966 + 0.17) % 1);
-          const fx = w * (0.16 + seedA * 0.78) + Math.sin(ft * (0.8 + (f % 3) * 0.3) + f * 2.1) * 34;
-          const fy = h * (0.12 + seedB * 0.76) + Math.cos(ft * (0.7 + (f % 4) * 0.25) + f * 1.7) * 26;
-          const blink = Math.max(0, Math.sin(now * 0.0022 + f * 1.9));
-          const fa = nightStrength * blink * 0.85;
-          if (fa < 0.04) continue;
-          const fr = (4 + (f % 3) * 2.2) * 2.4;
-          ctx.globalAlpha = fa;
-          ctx.drawImage(fireflies[f % 3 === 0 ? 0 : 1], fx - fr, fy - fr, fr * 2, fr * 2);
+        const ft = now * 0.00052;
+        const count = w < 640 ? 22 : 34;
+        for (let f = 0; f < count; f++) {
+          const seedA = (f * 0.6180339887) % 1;
+          const seedB = (f * 0.3819660113 + 0.13) % 1;
+          const isNear = f % 4 === 0;
+          const spdX = 0.65 + (f % 5) * 0.18;
+          const spdY = 0.55 + (f % 4) * 0.20;
+          const ampX = isNear ? 54 : 34;
+          const ampY = isNear ? 38 : 24;
+          const bx = w * (0.06 + seedA * 0.88);
+          const by = h * (0.08 + seedB * 0.82);
+          const fx = bx + Math.sin(ft * spdX + f * 2.31) * ampX + Math.cos(ft * 0.37 + f) * 16;
+          const fy = by + Math.cos(ft * spdY + f * 1.79) * ampY + Math.sin(ft * 0.43 + f * 1.3) * 12;
+
+          // Organic bioluminescent pulse (lingers brightly, fades cleanly)
+          const wave = 0.5 + 0.5 * Math.sin(now * (0.0016 + (f % 4) * 0.00035) + f * 2.4);
+          const blink = Math.pow(wave, 2.2);
+          const fa = fireflyMix * (0.12 + blink * 0.88);
+          if (fa < 0.05) continue;
+
+          const sprite = fireflies[f % 3];
+          const fr = (isNear ? 10.5 : (6.5 + (f % 3) * 1.9)) * (0.76 + blink * 0.42);
+
+          // Soft glowing trail behind bright fireflies
+          if (blink > 0.35) {
+            for (let tr = 1; tr <= 2; tr++) {
+              const pft = ft - tr * 0.09;
+              const tfx = bx + Math.sin(pft * spdX + f * 2.31) * ampX + Math.cos(pft * 0.37 + f) * 16;
+              const tfy = by + Math.cos(pft * spdY + f * 1.79) * ampY + Math.sin(pft * 0.43 + f * 1.3) * 12;
+              const tfr = fr * (0.64 - tr * 0.16);
+              ctx.globalAlpha = fa * (0.36 - tr * 0.12);
+              ctx.drawImage(sprite, tfx - tfr, tfy - tfr, tfr * 2, tfr * 2);
+            }
+          }
+
+          ctx.globalAlpha = clamp(fa, 0, 1);
+          ctx.drawImage(sprite, fx - fr, fy - fr, fr * 2, fr * 2);
         }
         ctx.globalAlpha = 1;
       }
@@ -565,17 +828,23 @@
     }
     ensureFireflySprites() {
       if (this.fireflySprites) return this.fireflySprites;
-      const hues = ["132, 244, 255", "255, 236, 148"];
-      this.fireflySprites = hues.map(hue => {
+      const palettes = [
+        ["255, 252, 226", "255, 222, 108", "255, 174, 48"],  // Warm golden-amber firefly
+        ["236, 255, 246", "134, 255, 206", "48, 214, 168"],  // Forest emerald-mint firefly
+        ["234, 252, 255", "146, 232, 255", "78, 178, 255"]   // Mystic moon-cyan firefly
+      ];
+      this.fireflySprites = palettes.map(([core, mid, outer]) => {
         const c = document.createElement("canvas");
-        c.width = c.height = 48;
+        c.width = c.height = 64;
         const p = c.getContext("2d");
-        const g = p.createRadialGradient(24, 24, 1, 24, 24, 24);
-        g.addColorStop(0, "rgba(" + hue + ", 1)");
-        g.addColorStop(0.45, "rgba(" + hue + ", 0.45)");
-        g.addColorStop(1, "rgba(" + hue + ", 0)");
+        const g = p.createRadialGradient(32, 32, 1, 32, 32, 32);
+        g.addColorStop(0, "rgba(" + core + ", 1)");
+        g.addColorStop(0.12, "rgba(" + core + ", 0.95)");
+        g.addColorStop(0.32, "rgba(" + mid + ", 0.46)");
+        g.addColorStop(0.68, "rgba(" + outer + ", 0.12)");
+        g.addColorStop(1, "rgba(" + outer + ", 0)");
         p.fillStyle = g;
-        p.fillRect(0, 0, 48, 48);
+        p.fillRect(0, 0, 64, 64);
         return c;
       });
       return this.fireflySprites;
@@ -634,7 +903,9 @@
         { x: 0.05, y: 0.48, scale: 1.32, speed: 0.85, alpha: 0.15 }
       ];
       const span = Math.max(w, h) * 0.16;
-      const sunPhase = ((time || 0) * 0.000011) % 1;
+      const atmos = this.getAtmosphereState(time);
+      const sunPhase = atmos.phase;
+      const cloudVis = 1 - atmos.nightStrength * 0.58;
       ctx.save();
       for (let i = 0; i < clouds.length; i++) {
         const cl = clouds[i];
@@ -643,7 +914,7 @@
         const r = span * cl.scale;
         const dw = r * 3.6, dh = r * 2.2;
         const shOffX = (sunPhase - 0.5) * r * 0.85;
-        ctx.globalAlpha = cl.alpha;
+        ctx.globalAlpha = cl.alpha * cloudVis;
         ctx.drawImage(sprites.shadow, px + shOffX - dw / 2, py + r * 0.42 - dh / 2, dw, dh);
         ctx.drawImage(sprites.puff, px - dw / 2, py - dh / 2, dw, dh);
       }
@@ -842,6 +1113,7 @@
         else this.drawClearing(cell,i,x,y,unit,time);
       }
       for(const {i,x,y,cell} of visible) this.drawTarget(cell,i,x,y,unit);
+      this.drawGroundLights(grid,time,visible);
       if (this.gl) {
         if(this.rebuildPieces) this.gl.populate(this.model,p=>!!this.image(p.sprite));
         this.gl.paint(grid);
@@ -862,7 +1134,7 @@
       this.drawArrival(grid,time);
       this.drawMagicFx(grid,time);
       this.drawClouds(grid,time);
-      this.drawSunlight(grid,time);
+      this.drawSunlight(grid,time,visible);
       this.tellView(grid);
       if(this.flips.size){
         for(const [i,start] of this.flips) if(time-start>=360)this.flips.delete(i);

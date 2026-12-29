@@ -567,6 +567,26 @@
       window.ForestAudio?.toggle();
       audioBtn.textContent = '🎵 ' + audioLabel();
     });
+    const atmosLabels = {
+      ru: { title: 'Освещение', auto: 'Авто (День/Ночь)', day: 'День', sunset: 'Закат', night: 'Лунная ночь' },
+      en: { title: 'Atmosphere', auto: 'Auto (Day/Night)', day: 'Day', sunset: 'Sunset', night: 'Moonlit Night' },
+      es: { title: 'Atmósfera', auto: 'Auto (Día/Noche)', day: 'Día', sunset: 'Atardecer', night: 'Noche lunar' },
+      de: { title: 'Stimmung', auto: 'Auto (Tag/Nacht)', day: 'Tag', sunset: 'Abendrot', night: 'Mondnacht' },
+      fr: { title: 'Ambiance', auto: 'Auto (Jour/Nuit)', day: 'Jour', sunset: 'Crépuscule', night: 'Nuit lunaire' },
+      pt: { title: 'Atmosfera', auto: 'Auto (Dia/Noite)', day: 'Dia', sunset: 'Pôr do sol', night: 'Noite lunar' },
+      zh: { title: '昼夜光影', auto: '自动（昼夜）', day: '白昼', sunset: '黄昏', night: '月夜萤火' },
+      ja: { title: '時間帯と光', auto: '自動（昼夜）', day: '昼', sunset: '夕暮れ', night: '月夜と蛍' }
+    };
+    const atmosIcon = m => (m === 'night' ? '🌙' : m === 'sunset' ? '🌅' : m === 'day' ? '☀️' : '🌗');
+    const atmosLabel = () => {
+      const m = board?.getAtmosphereMode?.() || 'auto';
+      const dict = atmosLabels[window.MutalesyeI18n?.lang] || atmosLabels.ru;
+      return `${atmosIcon(m)} ${dict.title}: ${dict[m] || dict.auto}`;
+    };
+    const atmosBtn = button(atmosLabel(), 'secondary', () => {
+      board?.cycleAtmosphereMode?.();
+      atmosBtn.textContent = atmosLabel();
+    });
     const diceBtn = button('🎲 ' + T('diceBtn'), 'secondary', () => {
       dismiss();
       window.MutalesyeDice3D?.openModal();
@@ -584,6 +604,7 @@
     list.append(
       button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint),
       audioBtn,
+      atmosBtn,
       ...(skinsBtn ? [skinsBtn] : []),
       diceBtn,
       button('📂 ' + T('mySaves'), 'secondary', () => showLibrary()),
