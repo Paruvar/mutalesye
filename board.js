@@ -727,9 +727,58 @@
           [0, "rgba(255, 252, 224, 1)"],
           [0.38, "rgba(255, 232, 152, 0.62)"],
           [1, "rgba(255, 214, 118, 0)"]
+        ]),
+        dapple: makeRadial(192, [
+          [0, "rgba(255, 246, 206, 0.34)"],
+          [0.45, "rgba(255, 228, 154, 0.14)"],
+          [1, "rgba(255, 214, 128, 0)"]
         ])
       };
       return this.lightSprites;
+    }
+    ensureRaySprites() {
+      if (this.raySprites) return this.raySprites;
+      const makeRay = (rgbTop, rgbMid) => {
+        const w = 256, h = 512;
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const p = c.getContext("2d");
+        // Paint 3 organically offset soft-bell filaments so every beam has realistic canopy-gap feathering
+        const strands = [
+          { cx: 0.50, hw: 0.44, a: 0.65 },
+          { cx: 0.38, hw: 0.24, a: 0.42 },
+          { cx: 0.64, hw: 0.22, a: 0.38 }
+        ];
+        for (const st of strands) {
+          const x0 = (st.cx - st.hw) * w;
+          const x1 = (st.cx + st.hw) * w;
+          const hg = p.createLinearGradient(x0, 0, x1, 0);
+          hg.addColorStop(0, "rgba(" + rgbTop + ", 0)");
+          hg.addColorStop(0.24, "rgba(" + rgbMid + ", " + (st.a * 0.28).toFixed(3) + ")");
+          hg.addColorStop(0.50, "rgba(" + rgbTop + ", " + st.a.toFixed(3) + ")");
+          hg.addColorStop(0.76, "rgba(" + rgbMid + ", " + (st.a * 0.28).toFixed(3) + ")");
+          hg.addColorStop(1, "rgba(" + rgbTop + ", 0)");
+          p.fillStyle = hg;
+          p.fillRect(x0, 0, x1 - x0, h);
+        }
+        // Smooth vertical fade-in at top and long atmospheric dissolve downward (ZERO sharp edges!)
+        p.globalCompositeOperation = "destination-in";
+        const vg = p.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0, "rgba(0,0,0,0.08)");
+        vg.addColorStop(0.14, "rgba(0,0,0,0.88)");
+        vg.addColorStop(0.38, "rgba(0,0,0,0.72)");
+        vg.addColorStop(0.72, "rgba(0,0,0,0.22)");
+        vg.addColorStop(1, "rgba(0,0,0,0)");
+        p.fillStyle = vg;
+        p.fillRect(0, 0, w, h);
+        return c;
+      };
+      this.raySprites = {
+        day: makeRay("255, 248, 214", "255, 228, 158"),
+        warm: makeRay("255, 224, 168", "255, 178, 114"),
+        night: makeRay("196, 232, 255", "126, 186, 244")
+      };
+      return this.raySprites;
     }
     drawMist(grid, atmos) {
       const ctx = this.figures;
@@ -897,41 +946,52 @@
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      // 5. Volumetric directional God-Rays sweeping gently across the forest
-      const beamCount = 5;
-      const beamColorTop = isNight
-        ? "rgba(182, 228, 255, "
-        : (warmMix > 0.25 ? "rgba(255, 214, 154, " : "rgba(255, 248, 204, ");
-      const beamColorMid = isNight
-        ? "rgba(124, 186, 246, "
-        : (warmMix > 0.25 ? "rgba(255, 174, 112, " : "rgba(255, 230, 158, ");
-      const beamBase = (isNight ? 0.088 : (0.125 + warmMix * 0.035)) * Math.max(0.28, arc);
-      const tilt = (phase - 0.5) * 0.54;
-      for (let i = 0; i < beamCount; i++) {
-        const shimmer = 0.78 + 0.22 * Math.sin(now * 0.00075 + i * 1.45);
-        const beamStrength = beamBase * shimmer * (i % 2 === 0 ? 1.0 : 0.72);
-        const startX = w * (0.10 + i * 0.21) + (0.5 - phase) * w * 0.36;
-        const startY = -h * 0.10;
-        const len = Math.max(w, h) * 1.32;
-        const angle = Math.PI * 0.5 + tilt + (i - 2) * 0.035;
-        const halfW = w * (i % 2 === 0 ? 0.095 : 0.062);
-        const ex = startX + Math.cos(angle) * len;
-        const ey = startY + Math.sin(angle) * len;
-        const nx = -Math.sin(angle) * halfW;
-        const ny = Math.cos(angle) * halfW;
+      // 5. Soft feathered volumetric canopy God-Rays (cached bell-curve sprites — ZERO hard geometric edges!)
+      const raySprites = this.ensureRaySprites();
+      const raySprite = isNight ? raySprites.night : (warmMix > 0.25 ? raySprites.warm : raySprites.day);
+      const rayBase = (isNight ? 0.068 : (0.115 + warmMix * 0.045)) * Math.max(0.28, arc);
+      const rays = [
+        { ox: 0.18, wMul: 0.24, lenMul: 0.88, angOff: -0.05, aMul: 0.72, spd: 0.62 },
+        { ox: 0.44, wMul: 0.34, lenMul: 1.02, angOff: 0.00,  aMul: 1.00, spd: 0.48 },
+        { ox: 0.70, wMul: 0.26, lenMul: 0.92, angOff: 0.04,  aMul: 0.82, spd: 0.56 },
+        { ox: 0.88, wMul: 0.20, lenMul: 0.78, angOff: 0.07,  aMul: 0.58, spd: 0.70 }
+      ];
+      const baseTilt = (phase - 0.5) * 0.46;
+      for (let i = 0; i < rays.length; i++) {
+        const ry = rays[i];
+        const breathe = 0.74 + 0.26 * Math.sin(now * 0.00055 * ry.spd + i * 2.1);
+        const startX = w * ry.ox + (0.5 - phase) * w * 0.28;
+        const startY = -h * 0.06;
+        const rw = Math.max(w, h) * ry.wMul;
+        const rh = Math.max(w, h) * ry.lenMul;
+        ctx.save();
+        ctx.translate(startX, startY);
+        ctx.rotate(baseTilt + ry.angOff);
+        ctx.globalAlpha = clamp(rayBase * ry.aMul * breathe, 0, 0.22);
+        ctx.drawImage(raySprite, -rw * 0.5, 0, rw, rh);
+        ctx.restore();
+      }
 
-        const bg = ctx.createLinearGradient(startX, startY, ex, ey);
-        bg.addColorStop(0, beamColorTop + beamStrength.toFixed(3) + ")");
-        bg.addColorStop(0.45, beamColorMid + (beamStrength * 0.42).toFixed(3) + ")");
-        bg.addColorStop(1, beamColorMid + "0)");
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.moveTo(startX - nx * 0.72, startY - ny * 0.72);
-        ctx.lineTo(startX + nx * 0.72, startY + ny * 0.72);
-        ctx.lineTo(ex + nx * 1.55, ey + ny * 1.55);
-        ctx.lineTo(ex - nx * 1.55, ey - ny * 1.55);
-        ctx.closePath();
-        ctx.fill();
+      // Soft warm dappled sunlight pools filtering through canopy gaps during Day & Golden Hour
+      if (!isNight && arc > 0.2) {
+        const dapple = this.ensureLightSprites().dapple;
+        const dpMix = (1 - nightStrength) * Math.max(0.3, arc) * (0.34 + warmMix * 0.16);
+        const spots = [
+          [0.26, 0.34, 0.26, 0.18],
+          [0.62, 0.28, 0.30, 0.20],
+          [0.48, 0.64, 0.28, 0.19],
+          [0.78, 0.58, 0.24, 0.16]
+        ];
+        for (let sp = 0; sp < spots.length; sp++) {
+          const [sx, sy, rx, ry] = spots[sp];
+          const px = sx * w + (0.5 - phase) * w * 0.16 + Math.sin(now * 0.00035 + sp * 1.9) * 18;
+          const py = sy * h + Math.cos(now * 0.0003 + sp * 1.4) * 12;
+          const dw = Math.max(w, h) * rx;
+          const dh = Math.max(w, h) * ry;
+          ctx.globalAlpha = dpMix * (0.72 + 0.28 * Math.sin(now * 0.0006 + sp * 2.3));
+          ctx.drawImage(dapple, px - dw * 0.5, py - dh * 0.5, dw, dh);
+        }
+        ctx.globalAlpha = 1;
       }
 
       // 6a. Seasonal particles: gentle falling snowflakes in Winter OR sunlit pollen & drifting leaves in Summer
