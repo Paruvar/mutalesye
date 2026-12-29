@@ -270,7 +270,12 @@
     dialog.setAttribute('aria-label', label);
     if (!dialog.open) dialog.showModal();
   }
-  function dismiss() { if (dialog.open) dialog.close(); }
+  let cardSpeakTimer = 0;
+  function dismiss() {
+    clearTimeout(cardSpeakTimer);
+    window.ForestAudio?.stopSpeech?.();
+    if (dialog.open) dialog.close();
+  }
   dialog.querySelector('.x').onclick = dismiss;
   dialog.addEventListener('click', e => { if (e.target === dialog) dismiss(); });
   function foot(...buttons) {
@@ -397,8 +402,9 @@
     for (const note of options.skills || []) cap.append(skillRow(note.role, note.text));
     const taleText = ForestScenes.line(card);
     if (taleText) cap.append(el('p', 'card-tale', taleText));
+    const builtBullets = buildCardBullets(card, options);
     const bulletList = el('ul', 'tv-card-bullets');
-    for (const b of buildCardBullets(card, options)) {
+    for (const b of builtBullets) {
       const li = el('li', 'tv-bullet tone-' + b.tone);
       li.append(el('span', 'tv-bullet-icon', b.icon));
       const copy = el('div', 'tv-bullet-copy');
@@ -407,7 +413,28 @@
       bulletList.append(li);
     }
     cap.append(bulletList);
-    fig.append(cap); body.append(fig, bookLink(T('detailedRules'), 'card-' + card.id));
+    fig.append(cap);
+    const cardKind = card.marking?.kind || card.category || card.kind || 'neutral';
+    const isUniqueEffectCard = cardKind !== 'neutral';
+    const speechSummary = builtBullets.length ? (builtBullets[0].title + '. ' + builtBullets[0].text) : '';
+    const toolsRow = el('div');
+    toolsRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 4px;';
+    toolsRow.append(bookLink(T('detailedRules'), 'card-' + card.id));
+    if (speechSummary && 'speechSynthesis' in window) {
+      const speakLbls = { ru: '🔊 Озвучить эффект', en: '🔊 Speak effect', es: '🔊 Escuchar efecto', de: '🔊 Effekt vorlesen', fr: '🔊 Lire l’effet', pt: '🔊 Ouvir efeito', zh: '🔊 语音播报效果', ja: '🔊 効果を読み上げ' };
+      const spBtn = button(speakLbls[window.MutalesyeI18n?.lang] || speakLbls.ru, 'secondary', () => {
+        window.ForestAudio?.speakCard?.(titleStr, speechSummary, true);
+      });
+      spBtn.style.cssText = 'padding:6px 12px;font-size:0.84rem;min-height:34px;';
+      toolsRow.append(spBtn);
+    }
+    body.append(fig, toolsRow);
+    clearTimeout(cardSpeakTimer);
+    if (options.reveal && isUniqueEffectCard && speechSummary) {
+      cardSpeakTimer = setTimeout(() => {
+        if (dialog.open) window.ForestAudio?.speakCard?.(titleStr, speechSummary, false);
+      }, 320);
+    }
     const openedPrefix = T('eng.openedNew');
     const outcome = options.event ? options.event.replace(openedPrefix, '').trim() : '';
     if (outcome) body.append(el('p', 'guidance', outcome));
@@ -570,6 +597,32 @@
       window.ForestAudio?.toggle();
       audioBtn.textContent = '🎵 ' + audioLabel();
     });
+    const voiceLabels = {
+      ru: '🗣️ Озвучка карточек', en: '🗣️ Card Voiceover', es: '🗣️ Voz de cartas',
+      de: '🗣️ Kartensprache', fr: '🗣️ Voix des cartes', pt: '🗣️ Narração de cartas',
+      zh: '🗣️ 卡牌语音播报', ja: '🗣️ カード音声解説'
+    };
+    const voiceLabel = () => {
+      const base = voiceLabels[window.MutalesyeI18n?.lang] || voiceLabels.ru;
+      return `${base}: ${window.ForestAudio?.isCardVoiceEnabled?.() ? T('on') : T('off')}`;
+    };
+    const voiceBtn = button(voiceLabel(), 'secondary', () => {
+      window.ForestAudio?.toggleCardVoice?.();
+      voiceBtn.textContent = voiceLabel();
+    });
+    const tvScaleLabels = {
+      ru: '📺 Крупный режим ТВ', en: '📺 Large TV Mode', es: '📺 Modo TV grande',
+      de: '📺 Großer TV-Modus', fr: '📺 Mode Grand Écran TV', pt: '📺 Modo TV Grande',
+      zh: '📺 电视大字模式', ja: '📺 テレビ大画面モード'
+    };
+    const tvScaleLabel = () => {
+      const base = tvScaleLabels[window.MutalesyeI18n?.lang] || tvScaleLabels.ru;
+      return `${base}: ${window.MutalesyeTVScale?.isEnabled?.() ? T('on') : T('off')}`;
+    };
+    const tvScaleBtn = button(tvScaleLabel(), 'secondary', () => {
+      window.MutalesyeTVScale?.toggle?.();
+      tvScaleBtn.textContent = tvScaleLabel();
+    });
     const atmosLabels = {
       ru: { title: 'Освещение', auto: 'Авто (День/Ночь)', day: 'День', sunset: 'Закат', night: 'Лунная ночь' },
       en: { title: 'Atmosphere', auto: 'Auto (Day/Night)', day: 'Day', sunset: 'Sunset', night: 'Moonlit Night' },
@@ -666,7 +719,9 @@
     list.append(
       button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint),
       audioBtn,
+      voiceBtn,
       volBox,
+      tvScaleBtn,
       atmosBtn,
       seasonBtn,
       seedBtn,

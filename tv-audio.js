@@ -4,12 +4,14 @@
 
   const STORAGE_KEY = 'mutalesye.tv.audioEnabled';
   const VOL_KEY = 'mutalesye.audio.volumes';
+  const CARD_VOICE_KEY = 'mutalesye.audio.cardVoice';
   let ctx = null;
   let master = null;
   let musicGain = null;
   let natureGain = null;
   let sfxGain = null;
   let enabled = true;
+  let cardVoiceEnabled = true;
   let ambientStarted = false;
   let natureTimer = null;
   let melodyTimer = null;
@@ -26,6 +28,8 @@
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === '0') enabled = false;
+    const cv = localStorage.getItem(CARD_VOICE_KEY);
+    if (cv === '0') cardVoiceEnabled = false;
     const sv = JSON.parse(localStorage.getItem(VOL_KEY) || 'null');
     if (sv && typeof sv === 'object') {
       if (typeof sv.music === 'number') vols.music = Math.max(0, Math.min(1, sv.music));
@@ -404,6 +408,57 @@
     },
     setDucking(val) { bgmDucked = !!val; applyVolumes(); },
     haptic,
+
+    // Spoken voiceover for unique / effect cards (8 languages, auto-ducks music!)
+    isCardVoiceEnabled: () => cardVoiceEnabled,
+    setCardVoiceEnabled(val) {
+      cardVoiceEnabled = !!val;
+      try { localStorage.setItem(CARD_VOICE_KEY, cardVoiceEnabled ? '1' : '0'); } catch {}
+      if (!cardVoiceEnabled) AudioAPI.stopSpeech();
+      return cardVoiceEnabled;
+    },
+    toggleCardVoice() { return AudioAPI.setCardVoiceEnabled(!cardVoiceEnabled); },
+    stopSpeech() {
+      try {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      } catch {}
+      bgmDucked = false;
+      applyVolumes();
+    },
+    speakCard(title, summaryText, force = false) {
+      if (!enabled || (!cardVoiceEnabled && !force)) return false;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+      const clean = [title, summaryText]
+        .filter(Boolean)
+        .join('. ')
+        .replace(/[✨💎🕳️📜⏳🐾🧭🌿⚡🤝🌀💨🔭🛡️🐦🌲🍄🐷🏹⚙️🦅🧙‍♂️]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return false;
+      try {
+        window.speechSynthesis.cancel();
+        const langMap = { ru: 'ru-RU', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', pt: 'pt-BR', zh: 'zh-CN', ja: 'ja-JP' };
+        const curLang = window.MutalesyeI18n?.lang || 'ru';
+        const bcp = langMap[curLang] || 'ru-RU';
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.lang = bcp;
+        utt.rate = curLang === 'ru' ? 0.98 : 0.96;
+        utt.pitch = 1.0;
+        utt.volume = Math.max(0.25, Math.min(1, vols.sfx || 0.85));
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const prefix = bcp.slice(0, 2).toLowerCase();
+        const best = voices.find(v => v.lang && v.lang.toLowerCase() === bcp.toLowerCase() && /natural|neural|google|milena|yuri|irina|samantha|monica/i.test(v.name))
+          || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+        if (best) utt.voice = best;
+        utt.onstart = () => { bgmDucked = true; applyVolumes(); };
+        utt.onend = () => { bgmDucked = false; applyVolumes(); };
+        utt.onerror = () => { bgmDucked = false; applyVolumes(); };
+        window.speechSynthesis.speak(utt);
+        return true;
+      } catch {
+        return false;
+      }
+    },
 
     ui(type = 'move') {
       if (type === 'ok') haptic('ui');

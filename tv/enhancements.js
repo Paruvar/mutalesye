@@ -17,6 +17,36 @@
   }
 
   /* =========================================================================
+   * 1b. SMART TV 10-FOOT LARGE UI AUTO-DETECTION & MANUAL TOGGLE
+   * ========================================================================= */
+  const TV_UI_KEY = 'mutalesye.tvLargeUI';
+  function isSmartTvUA() {
+    const ua = navigator.userAgent || '';
+    return /Tizen|Web0S|WebOS|SmartTV|SMART-TV|Android TV|BRAVIA|AFTB|AFTT|AFTS|AFTM|GoogleTV|HbbTV|NetCast|Viera|Xbox|PlayStation|CrKey/i.test(ua);
+  }
+  function getTvLargeUI() {
+    const saved = localStorage.getItem(TV_UI_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+    return isSmartTvUA() || document.documentElement.classList.contains('tv-mode');
+  }
+  function applyTvLargeUI(on) {
+    document.documentElement.classList.toggle('tv-large-ui', !!on);
+  }
+  function setTvLargeUI(on) {
+    try { localStorage.setItem(TV_UI_KEY, on ? '1' : '0'); } catch {}
+    applyTvLargeUI(on);
+    window.dispatchEvent(new Event('resize'));
+    return !!on;
+  }
+  applyTvLargeUI(getTvLargeUI());
+  window.MutalesyeTVScale = {
+    isEnabled: () => document.documentElement.classList.contains('tv-large-ui'),
+    setEnabled: setTvLargeUI,
+    toggle: () => setTvLargeUI(!document.documentElement.classList.contains('tv-large-ui'))
+  };
+
+  /* =========================================================================
    * 2. TOUCH SWIPE-DOWN TO CLOSE MODALS (Natural mobile ergonomics)
    * ========================================================================= */
   let swipeState = null;

@@ -105,22 +105,21 @@ html.tv-mode .commands #moreActions {
 }
 
 /* Larger discovery & modal dialogs for 10-foot reading */
-html.tv-mode dialog {
-  max-width: min(760px, 86vw);
-  font-size: 1.05rem;
-}
-
-html.tv-mode dialog.discovery {
-  width: min(440px, 42vw);
-  right: var(--map-gap);
+html.tv-mode dialog,
+html.tv-large-ui dialog {
+  max-width: min(820px, 88vw);
+  font-size: 1.12rem;
 }
 
 html.tv-mode dialog .dialog-foot button,
 html.tv-mode .map-menu-list button,
-html.tv-mode .map-menu-list a {
-  min-height: 48px;
-  font-size: 1.02rem;
-  padding: 10px 16px;
+html.tv-mode .map-menu-list a,
+html.tv-large-ui dialog .dialog-foot button,
+html.tv-large-ui .map-menu-list button,
+html.tv-large-ui .map-menu-list a {
+  min-height: 54px;
+  font-size: 1.1rem;
+  padding: 12px 18px;
 }
 
 /* Bottom Remote Control Hint Bar (visible strictly in Smart TV mode) */
@@ -227,58 +226,190 @@ html.tv-mode.tv-rules-page .spread {
    TV Cinema-Quality Card Showcase, Event Bullets, Banner & Hero Magic Auras
    ============================================================================ */
 
-/* High-res TV Card Modal (both Discovery and Inspect) */
+/* High-res 10-foot TV Card Modal (both Discovery and Inspect) */
 html.tv-mode dialog.discovery,
-html.tv-mode dialog:has(.card-figure) {
-  width: min(840px, 86vw);
-  max-width: 86vw;
+html.tv-mode dialog:has(.card-figure),
+html.tv-large-ui dialog.discovery,
+html.tv-large-ui dialog:has(.card-figure) {
+  width: min(1040px, 90vw) !important;
+  max-width: 90vw !important;
   left: 50% !important;
   right: auto !important;
   top: 50% !important;
   transform: translate(-50%, -50%) !important;
   border: 2px solid #d4af78;
-  border-radius: 16px;
-  box-shadow: 0 28px 80px rgba(6, 4, 12, 0.88), inset 0 1px 0 rgba(255, 232, 184, 0.45);
+  border-radius: 20px;
+  box-shadow: 0 28px 84px rgba(6, 4, 12, 0.90), inset 0 1px 0 rgba(255, 232, 184, 0.48);
 }
 
-html.tv-mode dialog .dialog-body {
-  padding: 26px 30px 24px;
+html.tv-mode dialog .dialog-body,
+html.tv-large-ui dialog .dialog-body {
+  padding: 28px 32px 26px;
 }
 
-html.tv-mode .card-figure {
+html.tv-mode .card-figure,
+html.tv-large-ui .card-figure {
   display: grid;
-  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
-  gap: 26px;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 28px;
   align-items: start;
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 
 html.tv-mode .card-figure > img,
-html.tv-mode dialog.discovery .card-figure > img {
+html.tv-mode dialog.discovery .card-figure > img,
+html.tv-large-ui .card-figure > img,
+html.tv-large-ui dialog.discovery .card-figure > img {
   width: 100%;
-  max-width: 290px;
+  max-width: 340px;
   aspect-ratio: 1 / 1;
   object-fit: cover;
   margin: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 3px solid #d6b279;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(237, 195, 139, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(237, 195, 139, 0.25);
   image-rendering: high-quality;
 }
 
 html.tv-mode .card-figure h2,
-html.tv-mode dialog.discovery .card-figure h2 {
-  font-size: 1.95rem;
-  line-height: 1.15;
+html.tv-mode dialog.discovery .card-figure h2,
+html.tv-large-ui .card-figure h2,
+html.tv-large-ui dialog.discovery .card-figure h2 {
+  font-size: 2.25rem;
+  line-height: 1.14;
   margin: 4px 0 10px;
+  padding-right: 44px;
   color: #fff2d6;
 }
 
-html.tv-mode .card-figure .card-tale {
-  font-size: 1.02rem;
-  line-height: 1.4;
+html.tv-mode .card-figure .card-tale,
+html.tv-large-ui .card-figure .card-tale {
+  font-size: 1.18rem;
+  line-height: 1.42;
   margin: 8px 0 14px;
-  opacity: 0.94;
+  opacity: 0.96;
+}
+
+/* 10-foot Couch Scale for Smart TV (both /tv/ and Large TV UI toggle on main URL) */
+@media (min-width: 1024px) {
+  html.tv-mode,
+  html.tv-large-ui {
+    font-size: 19px;
+  }
+  html.tv-mode .world-title,
+  html.tv-large-ui .world-title {
+    min-height: 58px;
+    padding: 8px 18px 8px 12px;
+    font-size: 1.25rem;
+  }
+  html.tv-mode .world-title > span,
+  html.tv-large-ui .world-title > span {
+    font-size: 1.32rem;
+  }
+  html.tv-mode .world-title small,
+  html.tv-large-ui .world-title small {
+    font-size: 1rem;
+  }
+  html.tv-mode .hud-button,
+  html.tv-large-ui .hud-button {
+    min-height: 58px;
+    font-size: 1.16rem;
+    padding: 10px 18px;
+  }
+  html.tv-mode .team-score-chip,
+  html.tv-large-ui .team-score-chip {
+    min-height: 54px;
+    padding: 8px 16px;
+    font-size: 1.12rem;
+    gap: 9px;
+  }
+  html.tv-mode .team-score-chip .chip-val,
+  html.tv-large-ui .team-score-chip .chip-val {
+    font-size: 1.18rem;
+  }
+  html.tv-mode .party.hud,
+  html.tv-large-ui .party.hud {
+    width: clamp(265px, 22vw, 350px) !important;
+    max-width: clamp(265px, 22vw, 350px) !important;
+    padding: 12px 14px !important;
+  }
+  html.tv-mode .party-title #turnName,
+  html.tv-large-ui .party-title #turnName {
+    font-size: 1.32rem !important;
+  }
+  html.tv-mode .party-title #selectedRole,
+  html.tv-large-ui .party-title #selectedRole {
+    font-size: 1.02rem !important;
+  }
+  html.tv-mode .roster-token,
+  html.tv-large-ui .roster-token {
+    padding: 10px 12px !important;
+    gap: 12px !important;
+  }
+  html.tv-mode .hero-avatar,
+  html.tv-large-ui .hero-avatar {
+    width: 68px !important;
+    height: 68px !important;
+    flex: 0 0 68px !important;
+  }
+  html.tv-mode .hero-name,
+  html.tv-large-ui .hero-name {
+    font-size: 1.18rem !important;
+  }
+  html.tv-mode .hero-state,
+  html.tv-large-ui .hero-state {
+    font-size: 0.96rem !important;
+  }
+  html.tv-mode .skill-ready-pill,
+  html.tv-large-ui .skill-ready-pill {
+    font-size: 0.9rem !important;
+    padding: 3px 10px !important;
+  }
+  html.tv-mode .field-message,
+  html.tv-large-ui .field-message {
+    font-size: 1.18rem !important;
+    max-width: min(44vw, 680px) !important;
+    padding: 13px 18px !important;
+  }
+  html.tv-mode .commands .primary,
+  html.tv-mode .commands .secondary,
+  html.tv-mode .commands #moreActions,
+  html.tv-large-ui .commands .primary,
+  html.tv-large-ui .commands .secondary,
+  html.tv-large-ui .commands #moreActions {
+    min-height: 58px !important;
+    font-size: 1.16rem !important;
+    padding: 12px 22px !important;
+  }
+  html.tv-mode .navigation button,
+  html.tv-large-ui .navigation button {
+    width: 58px !important;
+    height: 58px !important;
+    font-size: 1.85rem !important;
+  }
+  html.tv-mode .tv-bullet,
+  html.tv-large-ui .tv-bullet {
+    padding: 13px 16px !important;
+    gap: 14px !important;
+  }
+  html.tv-mode .tv-bullet-icon,
+  html.tv-large-ui .tv-bullet-icon {
+    font-size: 1.65rem !important;
+  }
+  html.tv-mode .tv-bullet-title,
+  html.tv-large-ui .tv-bullet-title {
+    font-size: 1.18rem !important;
+  }
+  html.tv-mode .tv-bullet-text,
+  html.tv-large-ui .tv-bullet-text {
+    font-size: 1.05rem !important;
+    line-height: 1.38 !important;
+  }
+  html.tv-mode #tvBanner,
+  html.tv-large-ui #tvBanner {
+    font-size: 1.18rem !important;
+    padding: 14px 24px !important;
+  }
 }
 
 /* Clear 10-foot Action & Event Bullet List */
