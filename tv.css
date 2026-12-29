@@ -55,12 +55,23 @@ html.tv-mode input.tv-focus {
   transition: transform 110ms ease, box-shadow 110ms ease;
 }
 
-/* Board focus state (subtle border glow when board owns D-pad) */
+/* Board focus state (subtle border glow when board owns D-pad — MUST stay below HUD!) */
 html.tv-mode .forest-board:focus,
 html.tv-mode .forest-board.tv-focus {
   outline: none !important;
   box-shadow: inset 0 0 0 4px rgba(255, 228, 156, 0.45) !important;
   transform: none !important;
+  z-index: 1 !important;
+}
+html.tv-mode #table .map-head,
+html.tv-mode #table .party.hud,
+html.tv-mode #table .orders,
+html.tv-mode #table .navigation,
+html.tv-large-ui #table .map-head,
+html.tv-large-ui #table .party.hud,
+html.tv-large-ui #table .orders,
+html.tv-large-ui #table .navigation {
+  z-index: 20 !important;
 }
 
 /* Larger 10-foot HUD elements */
