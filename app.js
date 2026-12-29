@@ -524,7 +524,10 @@
   $('startForm').onsubmit = e => {
     e.preventDefault(); dismiss();
     partyName = $('sessionName').value.trim() || saves.defaultName(); activeSlot = null;
-    state = game.create({ players: names.slice(0, count), size: Number($('mapSize').value) }, data.tiles);
+    const rawSeed = ($('forestSeed')?.value || '').trim();
+    const opts = { players: names.slice(0, count), size: Number($('mapSize').value) };
+    if (rawSeed) opts.seed = rawSeed;
+    state = game.create(opts, data.tiles);
     applyEquippedSkins(state);
     heroIndex = 0; mode = 'move'; save(); showGame();
   };
@@ -587,6 +590,65 @@
       board?.cycleAtmosphereMode?.();
       atmosBtn.textContent = atmosLabel();
     });
+    const seasonLabels = {
+      ru: { title: 'Сезон', summer: '🌲 Лето', winter: '❄️ Зима' },
+      en: { title: 'Season', summer: '🌲 Summer', winter: '❄️ Winter' },
+      es: { title: 'Estación', summer: '🌲 Verano', winter: '❄️ Invierno' },
+      de: { title: 'Jahreszeit', summer: '🌲 Sommer', winter: '❄️ Winter' },
+      fr: { title: 'Saison', summer: '🌲 Été', winter: '❄️ Hiver' },
+      pt: { title: 'Estação', summer: '🌲 Verão', winter: '❄️ Inverno' },
+      zh: { title: '季节', summer: '🌲 夏日森林', winter: '❄️ 冰雪冬季' },
+      ja: { title: '季節', summer: '🌲 夏の森', winter: '❄️ 冬の森' }
+    };
+    const seasonLabel = () => {
+      const s = board?.getSeason?.() || 'summer';
+      const dict = seasonLabels[window.MutalesyeI18n?.lang] || seasonLabels.ru;
+      return `${dict.title}: ${dict[s] || dict.summer}`;
+    };
+    const seasonBtn = button(seasonLabel(), 'secondary', () => {
+      board?.toggleSeason?.();
+      seasonBtn.textContent = seasonLabel();
+    });
+
+    // Separate volume sliders (Music / Nature / Effects)
+    const volBox = el('div', 'audio-sliders-box');
+    volBox.style.cssText = 'display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,232,174,0.18);';
+    const volNames = {
+      ru: ['🎵 Музыка', '🌿 Природа', '✨ Эффекты'],
+      en: ['🎵 Music', '🌿 Nature', '✨ Effects'],
+      es: ['🎵 Música', '🌿 Naturaleza', '✨ Efectos'],
+      de: ['🎵 Musik', '🌿 Natur', '✨ Effekte'],
+      fr: ['🎵 Musique', '🌿 Nature', '✨ Effets'],
+      pt: ['🎵 Música', '🌿 Natureza', '✨ Efeitos'],
+      zh: ['🎵 音乐', '🌿 自然声', '✨ 音效'],
+      ja: ['🎵 音楽', '🌿 自然音', '✨ 効果音']
+    };
+    const vLbls = volNames[window.MutalesyeI18n?.lang] || volNames.ru;
+    const curVols = window.ForestAudio?.getVolumes?.() || { music: 0.72, nature: 0.65, sfx: 0.85 };
+    [['music', vLbls[0]], ['nature', vLbls[1]], ['sfx', vLbls[2]]].forEach(([ch, lbl]) => {
+      const row = el('label');
+      row.style.cssText = 'display:grid;grid-template-columns:112px 1fr 38px;align-items:center;gap:8px;font-size:0.86rem;color:#e8f0e4;margin:0;';
+      const valSpan = el('span', '', Math.round((curVols[ch] ?? 0.7) * 100) + '%');
+      valSpan.style.cssText = 'text-align:right;font-size:0.78rem;color:#f5d88b;font-weight:700;';
+      const inp = document.createElement('input');
+      inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.value = String(Math.round((curVols[ch] ?? 0.7) * 100));
+      inp.style.cssText = 'accent-color:#f5c962;width:100%;margin:0;cursor:pointer;';
+      inp.oninput = () => {
+        const v = Number(inp.value) / 100;
+        window.ForestAudio?.setVolume?.(ch, v);
+        valSpan.textContent = inp.value + '%';
+      };
+      row.append(el('span', '', lbl), inp, valSpan);
+      volBox.append(row);
+    });
+
+    // Forest Seed copy button
+    const seedPrefix = (window.MutalesyeI18n?.lang === 'ru') ? '🌱 Код леса: ' : '🌱 Forest Seed: ';
+    const seedBtn = button(seedPrefix + state.seed, 'secondary', async () => {
+      try { await navigator.clipboard.writeText(state.seed); } catch {}
+      seedBtn.textContent = '✅ ' + state.seed;
+      setTimeout(() => { seedBtn.textContent = seedPrefix + state.seed; }, 1800);
+    });
     const diceBtn = button('🎲 ' + T('diceBtn'), 'secondary', () => {
       dismiss();
       window.MutalesyeDice3D?.openModal();
@@ -604,7 +666,10 @@
     list.append(
       button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint),
       audioBtn,
+      volBox,
       atmosBtn,
+      seasonBtn,
+      seedBtn,
       ...(skinsBtn ? [skinsBtn] : []),
       diceBtn,
       button('📂 ' + T('mySaves'), 'secondary', () => showLibrary()),
@@ -645,11 +710,14 @@
       const card = tile.revealed && !isCamp ? cards.get(tile.cardId) : null;
       const index = toGrid(tile);
       gridToTile[index] = tile;
+      const hasHermitHere = state.players.some(pl => pl.heroes.some(hr => hr.pos === tile.index && hr.role === 'hermit'));
       cells[index] = {
         revealed: tile.revealed,
         art: card?.image || (isCamp ? data.camps[tile.camp % data.camps.length].image : undefined),
         title: isCamp ? T('campOf', { name: player.name }) : (card ? cardName(card) : T('closedTile')),
         campColor: player?.color, deliveryCamp: !state.finished && tile.index === activePlayer.home && !!activeHero.cargo,
+        hermitProtected: hasHermitHere,
+        portalKind: (tile.revealed && (tile.kind === 'portal' || tile.kind === 'cave')) ? tile.kind : null,
         herbs: tile.herbs || 0, pieces: [], crystal: tile.crystals + (tile.special ? 3 : 0)
       };
     }
@@ -733,17 +801,24 @@
     const ok = mode === 'shoot' ? game.shoot(state, heroIndex, tile.index, feedback) : game.move(state, heroIndex, tile.index, feedback);
     if (!ok) return;
     if (mode === 'shoot') window.ForestAudio?.shoot();
-    else window.ForestAudio?.step(isFlight);
-    if (walking && activeHero.pos === tile.index) board.queueStep(start, toGrid(tile));
+    else {
+      const cardInfo = tile.cardId ? cards.get(tile.cardId) : null;
+      const tName = ((cardInfo?.title || '') + ' ' + (tile.kind || '')).toLowerCase();
+      const surf = /болот|рек|вод|озер|руч|топ|swamp|river|water/.test(tName) ? 'water'
+        : /камен|руин|крепост|скал|пещер|stone|fortress|cave/.test(tName) ? 'stone' : '';
+      window.ForestAudio?.step(isFlight, surf);
+    }
+    if (walking && activeHero.pos === tile.index) board.queueStep(start, toGrid(tile), isFlight);
     if (walking) board.arrival(toGrid(tile), feedback.notes.some(n => n.role === 'pig') ? 'trail' : arrival);
     mode = 'move'; save(); render();
     const heroNowGrid = toGrid(state.tiles[activeHero.pos]);
     const delivered = activePlayer.score > prevScore || activePlayer.scrolls > prevScrolls;
     if (activePlayer.score > prevScore) {
       window.MutalesyeSkins?.awardCrystal();
+      board.flyCrystal(start, heroNowGrid, false);
     }
     if (delivered) {
-      window.ForestAudio?.deliver();
+      window.ForestAudio?.deliver(activePlayer.score);
       showTvBanner('🏕️', T('deliveredTitle'), state.lastEvent, 'good');
     }
     if (feedback.notes.length) {
@@ -807,6 +882,7 @@
     clearSkillNotice();
     const wasExploring = board.mode === 'free';
     if (!game.endTurn(state)) return;
+    window.ForestAudio?.turnChime?.();
     heroIndex = 0; mode = 'move'; save(); render();
     syncOnline({ turnEnded: true });
     if (state.finished) showWinners();
@@ -822,7 +898,13 @@
     const choices = game.lootOptions(h, state.tiles[h.pos]).map(option => button(labels[option], 'primary', () => {
       if (!myTurn()) return;
       const feedback = actionFeedback();
-      if (game.take(state, i, option, feedback)) { heroIndex = i; save(); dismiss(); render(); syncOnline({ skills: feedback.notes }); announceSkills(feedback.notes); }
+      if (game.take(state, i, option, feedback)) {
+        if (option === 'crystal' || option === 'heart') {
+          const gIdx = toGrid(state.tiles[h.pos]);
+          board?.flyCrystal?.(gIdx, gIdx, option === 'heart');
+        }
+        heroIndex = i; save(); dismiss(); render(); syncOnline({ skills: feedback.notes }); announceSkills(feedback.notes);
+      }
     }));
     foot(...choices, button(T('leaveLoot'), 'secondary', () => {
       if (!myTurn()) return;

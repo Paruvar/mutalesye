@@ -41,35 +41,35 @@
     },
     {
       id: 'pig_emerald', role: 'pig', tier: 'free',
-      sprite: 'assets/skins/pig-emerald.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#6ff2a8', style: 'leaves' },
+      sprite: 'assets/skins/pig-emerald.webp', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#6ff2a8', style: 'leaves' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Лесная Свинка', en: 'Woodland Piglet', es: 'Cerdito del Bosque', de: 'Wald-Schweinchen', fr: 'Porcelet Forestier', pt: 'Porquinho da Floresta', zh: '林野小猪', ja: '森の子ブタ' },
       desc: { ru: 'Изумрудная попона с дубовым листом и венок из листьев. Минимум ~12 игр.', en: 'Emerald oak-leaf blanket & forest wreath. Earned in ~12 matches.' }
     },
     {
       id: 'pig_frost', role: 'pig', tier: 'advanced',
-      sprite: 'assets/skins/pig-frost.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#9ceeff', style: 'frost' },
+      sprite: 'assets/skins/pig-frost.webp', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#9ceeff', style: 'frost' },
       priceCoins: 1000, priceEur: null,
       names: { ru: 'Зимняя Свинка', en: 'Winter Beanie Piglet', es: 'Cerdito Invernal', de: 'Winter-Schweinchen', fr: 'Porcelet d’Hiver', pt: 'Porquinho de Inverno', zh: '冬日绒帽小猪', ja: '冬帽子の子ブタ' },
       desc: { ru: 'Вязаная шапочка с помпоном, меховая попона со снежинками и морозная аура.', en: 'Knitted pom-pom beanie, fur-trimmed snowflake blanket & frost aura.' }
     },
     {
       id: 'pig_royal', role: 'pig', tier: 'master',
-      sprite: 'assets/skins/pig-royal.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ffd966', style: 'crown' },
+      sprite: 'assets/skins/pig-royal.webp', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ffd966', style: 'crown' },
       priceCoins: 2500, priceEur: null,
       names: { ru: 'Королевский Кабанчик', en: 'Royal Crown Piglet', es: 'Cerdito Real', de: 'Königs-Schweinchen', fr: 'Porcelet Royal', pt: 'Porquinho Real', zh: '皇家金冠小猪', ja: 'ロイヤル子ブタ' },
       desc: { ru: 'Мастер-образ: золотая корона с рубином, царская бордовая попона и аура искр.', en: 'Master skin: sculpted gold crown, crimson velvet blanket & royal sparkles.' }
     },
     {
       id: 'pig_dragon', role: 'pig', tier: 'premium',
-      sprite: 'assets/skins/pig-dragon.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ff7849', style: 'crown' },
+      sprite: 'assets/skins/pig-dragon.webp', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ff7849', style: 'crown' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Драконья Свинка-Рыцарь', en: 'Dragon Knight Piglet', es: 'Cerdito Caballero Dragón', de: 'Drachenritter-Schweinchen', fr: 'Porcelet Chevalier Dragon', pt: 'Porquinho Cavaleiro Dragão', zh: '龙翼骑士小猪', ja: 'ドラゴン騎士子ブタ' },
       desc: { ru: 'Колоссальный премиум-образ: рогатый драконий шлем, стальные латы, щит и крылья дракона!', en: 'Mythic transformation: horned dragon helm, steel plate barding, shield & dragon wings!' }
     },
     {
       id: 'pig_pirate', role: 'pig', tier: 'premium',
-      sprite: 'assets/skins/pig-pirate.png', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ffd25a', style: 'crown' },
+      sprite: 'assets/skins/pig-pirate.webp', fallbackSprite: 'assets/figures/pig.webp', filter: '', aura: { color: '#ffd25a', style: 'crown' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Капитан Свинка-Корсар', en: 'Pirate Captain Piglet', es: 'Cerdito Capitán Pirata', de: 'Piratenkapitän-Schweinchen', fr: 'Porcelet Capitaine Pirate', pt: 'Porquinho Capitão Pirata', zh: '海盗船长小猪', ja: '海賊船長の子ブタ' },
       desc: { ru: 'Колоссальный премиум-образ: треуголка с пером, монокль, капитанский мундир и сундуки с золотом!', en: 'Mythic transformation: feathered tricorne hat, brass monocle, captain coat & overflowing treasure chests!' }
@@ -85,35 +85,35 @@
     },
     {
       id: 'archer_autumn', role: 'archer', tier: 'free',
-      sprite: 'assets/skins/archer-autumn.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#ffae52', style: 'leaves' },
+      sprite: 'assets/skins/archer-autumn.webp', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#ffae52', style: 'leaves' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Осенний Следопыт', en: 'Robin Hood Ranger', es: 'Explorador de Otoño', de: 'Herbst-Waldläufer', fr: 'Rôdeur d’Automne', pt: 'Patrulheiro de Outono', zh: '秋枫游侠', ja: '秋風のレンジャー' },
       desc: { ru: 'Зелёная шляпа с алым пером, осенний кафтан и плащ. Минимум ~12 игр.', en: 'Forest-green feathered cap, autumn russet tunic & mossy cloak (~12 games).' }
     },
     {
       id: 'archer_night', role: 'archer', tier: 'advanced',
-      sprite: 'assets/skins/archer-night.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#9ab4ff', style: 'stars' },
+      sprite: 'assets/skins/archer-night.webp', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#9ab4ff', style: 'stars' },
       priceCoins: 1000, priceEur: null,
       names: { ru: 'Ночной Капюшон', en: 'Midnight Hood Archer', es: 'Capucha Nocturna', de: 'Nachtkapuzen-Schütze', fr: 'Capuche de Minuit', pt: 'Capuz da Meia-Noite', zh: '夜行兜帽射手', ja: '夜陰のフード弓使い' },
       desc: { ru: 'Глубокий капюшон следопыта, серебристая отделка и тёмно-синий плащ.', en: 'Drooping midnight ranger hood, slate-teal tunic & sapphire cloak.' }
     },
     {
       id: 'archer_starlight', role: 'archer', tier: 'master',
-      sprite: 'assets/skins/archer-starlight.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#7ce8ff', style: 'stars' },
+      sprite: 'assets/skins/archer-starlight.webp', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#7ce8ff', style: 'stars' },
       priceCoins: 2500, priceEur: null,
       names: { ru: 'Звёздный Лучник', en: 'Starlight Archer', es: 'Arquero Astral', de: 'Sternenlicht-Schütze', fr: 'Archer Stellaire', pt: 'Arqueiro Estelar', zh: '星辰射手', ja: '星光の弓使い' },
       desc: { ru: 'Мастер-образ: серебряный шлем с полумесяцем, плащ созвездий и кристальный лук.', en: 'Master skin: silver crescent helm, starry cloak & crystal recurve bow.' }
     },
     {
       id: 'archer_elf', role: 'archer', tier: 'premium',
-      sprite: 'assets/skins/archer-elf-mage.png?v=2', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#6effb8', style: 'leaves' },
+      sprite: 'assets/skins/archer-elf-mage.webp?v=2', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#6effb8', style: 'leaves' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Эльф-Лучник в мантии', en: 'High Elf Mantle Archer', es: 'Elfo Arquero con Manto', de: 'Hochelfen-Bogenschütze', fr: 'Haut-Elfe en Manteau', pt: 'Elfo Arqueiro de Manto', zh: '精灵长袍射手', ja: 'ハイエルフの弓使い' },
       desc: { ru: 'Колоссальный премиум-образ: благородный лесной эльф в золотой мантии с венцом и руническим луком!', en: 'Mythic transformation: noble high elf in emerald-gold mantle robe with leaf crown & rune bow!' }
     },
     {
       id: 'archer_samurai', role: 'archer', tier: 'premium',
-      sprite: 'assets/skins/archer-samurai.png', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#ff6e5c', style: 'crown' },
+      sprite: 'assets/skins/archer-samurai.webp', fallbackSprite: 'assets/figures/archer.webp', filter: '', aura: { color: '#ff6e5c', style: 'crown' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Самурай-Лучник Сёгуна', en: 'Shogun Samurai Archer', es: 'Arquero Samurái Shogun', de: 'Shogun-Samurai-Schütze', fr: 'Archer Samouraï Shogun', pt: 'Arqueiro Samurai Shogun', zh: '幕府武士弓箭手', ja: '将軍侍の弓使い' },
       desc: { ru: 'Колоссальный премиум-образ: алый шлем кабуто с золотым полумесяцем, доспехи и японский лук юми!', en: 'Mythic transformation: crimson kabuto helm with gold crescent, lamellar armor & Japanese yumi bow!' }
@@ -129,35 +129,35 @@
     },
     {
       id: 'engineer_copper', role: 'engineer', tier: 'free',
-      sprite: 'assets/skins/engineer-copper.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#ffb86b', style: 'crown' },
+      sprite: 'assets/skins/engineer-copper.webp', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#ffb86b', style: 'crown' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Медный Механик', en: 'Aviator Copper Mechanic', es: 'Mecánico Aviador', de: 'Kupfer-Mechaniker', fr: 'Mécanicien Aviateur', pt: 'Mecânico Aviador', zh: '赤铜飞行技师', ja: '真鍮の飛行整備士' },
       desc: { ru: 'Кожаная лётная шапка с латунными очками и медный фартук. Минимум ~12 игр.', en: 'Leather aviator cap with brass goggles & burnished copper apron (~12 games).' }
     },
     {
       id: 'engineer_polar', role: 'engineer', tier: 'advanced',
-      sprite: 'assets/skins/engineer-polar.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#8ee6ff', style: 'frost' },
+      sprite: 'assets/skins/engineer-polar.webp', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#8ee6ff', style: 'frost' },
       priceCoins: 1000, priceEur: null,
       names: { ru: 'Полярный Геолог', en: 'Polar Ushanka Geologist', es: 'Geólogo Polar', de: 'Polar-Geologe', fr: 'Géologue Polaire', pt: 'Geólogo Polar', zh: '极地地质师', ja: '極地の地質学者' },
       desc: { ru: 'Меховая шапка-ушанка с ледяным фонарём, зимняя парка и стальной рюкзак.', en: 'Fur-lined polar ushanka with ice headlamp, winter parka & frosted pack.' }
     },
     {
       id: 'engineer_alchemist', role: 'engineer', tier: 'master',
-      sprite: 'assets/skins/engineer-alchemist.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#d88aff', style: 'crystal' },
+      sprite: 'assets/skins/engineer-alchemist.webp', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#d88aff', style: 'crystal' },
       priceCoins: 2500, priceEur: null,
       names: { ru: 'Кристальный Алхимик', en: 'Crystal Alchemist', es: 'Alquimista de Cristal', de: 'Kristall-Alchemist', fr: 'Alchimiste de Cristal', pt: 'Alquimista de Cristal', zh: '水晶炼金师', ja: 'クリスタル錬金術師' },
       desc: { ru: 'Мастер-образ: золотой шлем с аметистом, колбы зелий и кристальный бур.', en: 'Master skin: gilded amethyst helmet, glowing potion vials & crystal drill.' }
     },
     {
       id: 'engineer_steampunk', role: 'engineer', tier: 'premium',
-      sprite: 'assets/skins/engineer-steampunk.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#6ef2ff', style: 'crystal' },
+      sprite: 'assets/skins/engineer-steampunk.webp', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#6ef2ff', style: 'crystal' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Стимпанк-Экзокостюм', en: 'Steampunk Mech Engineer', es: 'Ingeniero Exotraje Vapor', de: 'Steampunk-Mech-Ingenieur', fr: 'Ingénieur Exosquelette', pt: 'Engenheiro Steampunk', zh: '蒸汽朋克机甲师', ja: 'スチームパンク装甲技師' },
       desc: { ru: 'Колоссальный премиум-образ: латунная мех-броня, паровые трубы, реактор и мега-бур!', en: 'Mythic transformation: riveted brass exosuit armor, twin smokestacks, reactor core & mega-drill!' }
     },
     {
       id: 'engineer_astronaut', role: 'engineer', tier: 'premium',
-      sprite: 'assets/skins/engineer-astronaut.png', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#7eeeff', style: 'stars' },
+      sprite: 'assets/skins/engineer-astronaut.webp', fallbackSprite: 'assets/figures/engineer.webp', filter: '', aura: { color: '#7eeeff', style: 'stars' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Космический Первопроходец', en: 'Retro Space Astronaut', es: 'Ingeniero Astronauta', de: 'Weltraum-Ingenieur', fr: 'Ingénieur Astronaute', pt: 'Engenheiro Astronauta', zh: '星际宇航工程师', ja: '宇宙飛行士エンジニア' },
       desc: { ru: 'Колоссальный премиум-образ: ретро-скафандр со стеклянным куполом, реактивный ранец и плазма-бур!', en: 'Mythic transformation: retro spacesuit with glass bubble helmet, rocket jetpack & plasma drill!' }
@@ -172,21 +172,21 @@
     },
     {
       id: 'raven_snow', role: 'raven', tier: 'free',
-      sprite: 'assets/skins/raven-snow.png', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#c4f2ff', style: 'frost' },
+      sprite: 'assets/skins/raven-snow.webp', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#c4f2ff', style: 'frost' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Снежный Ворон', en: 'Snowy Scarf Raven', es: 'Cuervo Niveo', de: 'Schnee-Rabe', fr: 'Corbeau des Neiges', pt: 'Corvo Nevado', zh: '雪羽围巾乌鸦', ja: '白雪マフラーカラス' },
       desc: { ru: 'Белоснежное оперение со снежинками на крыле и уютный красный шарфик (~12 игр).', en: 'Snow-white plumage with wing snowflakes & cozy crimson winter scarf (~12 games).' }
     },
     {
       id: 'raven_phoenix', role: 'raven', tier: 'premium',
-      sprite: 'assets/skins/raven-phoenix.png', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#ffae42', style: 'crown' },
+      sprite: 'assets/skins/raven-phoenix.webp', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#ffae42', style: 'crown' },
       priceCoins: null, priceEur: '1.99',
       names: { ru: 'Золотой Феникс-Ворон', en: 'Golden Phoenix Raven', es: 'Cuervo Fénix Dorado', de: 'Goldener Phönix-Rabe', fr: 'Corbeau Phénix Doré', pt: 'Corvo Fênix Dourado', zh: '黄金凤凰鸦', ja: '黄金フェニックス' },
       desc: { ru: 'Колоссальный премиум-образ: огненно-золотой феникс с солнечным гербом и короной-хохолком!', en: 'Mythic transformation: blazing golden phoenix figurine with sun-crest wings & head crest!' }
     },
     {
       id: 'raven_mech', role: 'raven', tier: 'premium',
-      sprite: 'assets/skins/raven-mech.png', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#8ad4ff', style: 'crystal' },
+      sprite: 'assets/skins/raven-mech.webp', fallbackSprite: 'assets/figures/raven.webp', filter: '', aura: { color: '#8ad4ff', style: 'crystal' },
       priceCoins: null, priceEur: '2.49',
       names: { ru: 'Механический Ворон', en: 'Clockwork Automaton Raven', es: 'Cuervo Mecánico', de: 'Uhrwerk-Rabe', fr: 'Corbeau Mécanique', pt: 'Corvo Mecânico', zh: '发条机械乌鸦', ja: 'からくり機械カラス' },
       desc: { ru: 'Колоссальный премиум-образ: латунный стимпанк-автоматон с шестерёнками, ключом завода и сапфировым глазом!', en: 'Mythic transformation: antique brass clockwork raven with wing gears, winding key & sapphire eye!' }
@@ -200,21 +200,21 @@
     },
     {
       id: 'woodsman_amber', role: 'woodsman', tier: 'free',
-      sprite: 'assets/skins/woodsman-amber.png', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ffd066', style: 'leaves' },
+      sprite: 'assets/skins/woodsman-amber.webp', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ffd066', style: 'leaves' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Янтарный Лесовичок', en: 'Amber Acorn Woodsman', es: 'Duende Ámbar', de: 'Bernstein-Waldgeist', fr: 'Lutin d’Ambre', pt: 'Duende Âmbar', zh: '琥珀橡果精灵', ja: '琥珀どんぐり森人' },
       desc: { ru: 'Осенний янтарный капюшон с золотым жёлудем, бордовый кафтан и корзина шишек (~12 игр).', en: 'Burnt-amber autumn hood with golden acorn, burgundy coat & pinecone basket (~12 games).' }
     },
     {
       id: 'woodsman_spirit', role: 'woodsman', tier: 'premium',
-      sprite: 'assets/skins/woodsman-spirit.png', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#78f5ff', style: 'crystal' },
+      sprite: 'assets/skins/woodsman-spirit.webp', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#78f5ff', style: 'crystal' },
       priceCoins: null, priceEur: '1.99',
       names: { ru: 'Древний Дух Леса', en: 'Ancient Crystal Spirit', es: 'Espíritu Ancestral', de: 'Uralter Kristallgeist', fr: 'Esprit Ancien de Cristal', pt: 'Espírito Ancestral', zh: '远古水晶林灵', ja: '古の水晶精霊' },
       desc: { ru: 'Колоссальный премиум-образ: корона с бирюзовыми кристаллами, рога из желудей, корзина самоцветов и фонарик!', en: 'Mythic transformation: mossy crystal crown, golden acorn antlers, crystal basket & lantern!' }
     },
     {
       id: 'woodsman_mushroom', role: 'woodsman', tier: 'premium',
-      sprite: 'assets/skins/woodsman-mushroom.png', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ff7a6b', style: 'leaves' },
+      sprite: 'assets/skins/woodsman-mushroom.webp', fallbackSprite: 'assets/figures/woodsman.webp', filter: '', aura: { color: '#ff7a6b', style: 'leaves' },
       priceCoins: null, priceEur: '2.49',
       names: { ru: 'Король Мухоморов', en: 'Mushroom King Woodsman', es: 'Rey Champiñón', de: 'Pilzkönig-Waldgeist', fr: 'Roi Champignon', pt: 'Rei Cogumelo', zh: '蘑菇之王精灵', ja: 'キノコ王の森人' },
       desc: { ru: 'Колоссальный премиум-образ: гигантская шляпа-мухомор с короной, бархатная мантия и корзина волшебных грибов!', en: 'Mythic transformation: giant crowned toadstool cap, royal velvet cloak & glowing mushroom basket!' }
@@ -228,28 +228,28 @@
     },
     {
       id: 'hermit_autumn', role: 'hermit', tier: 'free',
-      sprite: 'assets/skins/hermit-autumn.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#ffe08a', style: 'leaves' },
+      sprite: 'assets/skins/hermit-autumn.webp', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#ffe08a', style: 'leaves' },
       priceCoins: 120, priceEur: null,
       names: { ru: 'Золотой Отшельник', en: 'Golden Autumn Hermit', es: 'Ermitaño Dorado', de: 'Goldener Eremit', fr: 'Ermite Doré', pt: 'Eremita Dourado', zh: '金秋隐士', ja: '黄金の隠者' },
       desc: { ru: 'Ало-золотая осенняя шляпа с кленовыми листьями и вышитая терракотовая мантия (~12 игр).', en: 'Crimson-gold maple-leaf wide hat & embroidered amber-terracotta autumn mantle (~12 games).' }
     },
     {
       id: 'hermit_archmage', role: 'hermit', tier: 'premium',
-      sprite: 'assets/skins/hermit-archmage.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#b8d8ff', style: 'stars' },
+      sprite: 'assets/skins/hermit-archmage.webp', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#b8d8ff', style: 'stars' },
       priceCoins: null, priceEur: '1.99',
       names: { ru: 'Звёздный Архимаг', en: 'Celestial Archmage', es: 'Archimago Celestial', de: 'Sternen-Erzmagier', fr: 'Archimage Céleste', pt: 'Arquimago Celestial', zh: '星界大法师', ja: '星界の大魔導士' },
       desc: { ru: 'Колоссальный премиум-образ: остроконечная шляпа мага, мантия созвездий и парящий золотой фонарь над посохом!', en: 'Mythic transformation: pointed starry wizard hat, constellation cloak & floating golden lantern!' }
     },
     {
       id: 'hermit_druid', role: 'hermit', tier: 'premium',
-      sprite: 'assets/skins/hermit-druid.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#6effa6', style: 'leaves' },
+      sprite: 'assets/skins/hermit-druid.webp', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#6effa6', style: 'leaves' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Древний Друид Дуба', en: 'Ancient Oak Druid', es: 'Druida del Roble', de: 'Uralter Eichendruide', fr: 'Druide du Chêne', pt: 'Druida do Carvalho', zh: '远古橡树德鲁伊', ja: '古の樫のドルイド' },
       desc: { ru: 'Колоссальный премиум-образ: корона из золотых оленьих рогов, сова на плече и посох с цветущим кристаллом!', en: 'Mythic transformation: golden stag-antler crown, carved owl on shoulder & blooming crystal staff!' }
     },
     {
       id: 'hermit_frostking', role: 'hermit', tier: 'premium',
-      sprite: 'assets/skins/hermit-frostking.png', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#9eeeff', style: 'frost' },
+      sprite: 'assets/skins/hermit-frostking.webp', fallbackSprite: 'assets/figures/hermit.webp', filter: '', aura: { color: '#9eeeff', style: 'frost' },
       priceCoins: null, priceEur: '2.99',
       names: { ru: 'Ледяной Волхв Севера', en: 'Frost Sage King', es: 'Rey Sabio Helado', de: 'Eis-Erzmagier', fr: 'Roi Sage des Glaces', pt: 'Rei Sábio Gélido', zh: '北境冰霜法王', ja: '北の氷霜賢王' },
       desc: { ru: 'Колоссальный премиум-образ: ледяная корона с сапфиром, меховая мантия со снежинками и скипетр из алмазного льда!', en: 'Mythic transformation: sapphire ice crown, fur-trimmed snowflake mantle & glacial diamond scepter!' }

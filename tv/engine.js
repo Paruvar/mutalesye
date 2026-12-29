@@ -3,7 +3,7 @@
   'use strict';
 
   const VERSION = 1;
-  const layouts = {117: [11, 11], 200: [15, 14], 220: [16, 14], 300: [18, 17]};
+  const layouts = {64: [8, 8], 117: [11, 11], 200: [15, 14], 220: [16, 14], 300: [18, 17]};
   const colors = ['#eab753', '#e78070', '#85be8b', '#d2d6e6', '#77b8d0', '#b797dc', '#eb93bd', '#9da8ff'];
   const roleNames = {pig: 'Свинка', archer: 'Лучник', engineer: 'Инженер', woodsman: 'Лесовичок', raven: 'Ворон-проводник', hermit: 'Лесной отшельник'};
   const tr = (key, params, fallback) => {

@@ -1,27 +1,59 @@
-/* Procedural Nature Ambient Music & Tactile SFX Engine for Муталесье TV (100% offline Web Audio API) */
+/* Studio Music, Day/Night Nature Soundscape, Tactile Surface SFX & Haptics for Муталесье (100% offline Web Audio API) */
 (() => {
   'use strict';
 
   const STORAGE_KEY = 'mutalesye.tv.audioEnabled';
+  const VOL_KEY = 'mutalesye.audio.volumes';
   let ctx = null;
   let master = null;
   let musicGain = null;
+  let natureGain = null;
   let sfxGain = null;
   let enabled = true;
   let ambientStarted = false;
-  let birdTimer = null;
+  let natureTimer = null;
   let melodyTimer = null;
   let windVol = null;
   let bgmTrack = null;
   let bgmUsingFile = false;
   let bgmDucked = false;
-  const BGM_VOL_NORMAL = 0.36;
-  const BGM_VOL_DUCKED = 0.06;
+  let deliverCount = 0;
+
+  const vols = { music: 0.72, nature: 0.65, sfx: 0.85 };
+  const BGM_BASE = 0.48;
+  const BGM_DUCK_FACTOR = 0.18;
 
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === '0') enabled = false;
+    const sv = JSON.parse(localStorage.getItem(VOL_KEY) || 'null');
+    if (sv && typeof sv === 'object') {
+      if (typeof sv.music === 'number') vols.music = Math.max(0, Math.min(1, sv.music));
+      if (typeof sv.nature === 'number') vols.nature = Math.max(0, Math.min(1, sv.nature));
+      if (typeof sv.sfx === 'number') vols.sfx = Math.max(0, Math.min(1, sv.sfx));
+    }
   } catch {}
+
+  function saveVols() {
+    try { localStorage.setItem(VOL_KEY, JSON.stringify(vols)); } catch {}
+  }
+
+  function applyVolumes() {
+    const duck = bgmDucked ? BGM_DUCK_FACTOR : 1;
+    if (bgmTrack) {
+      bgmTrack.volume = Math.max(0, Math.min(1, BGM_BASE * vols.music * duck));
+    }
+    if (ctx) {
+      const t = ctx.currentTime;
+      if (musicGain) musicGain.gain.setTargetAtTime(0.45 * vols.music * duck, t, 0.12);
+      if (natureGain) natureGain.gain.setTargetAtTime(0.75 * vols.nature * duck, t, 0.15);
+      if (sfxGain) sfxGain.gain.setTargetAtTime(0.85 * vols.sfx, t, 0.08);
+      if (windVol) {
+        const baseWind = bgmUsingFile ? 0.18 : 0.42;
+        windVol.gain.setTargetAtTime(baseWind, t, 0.3);
+      }
+    }
+  }
 
   function ensureContext() {
     if (!enabled) return null;
@@ -30,16 +62,18 @@
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.85;
+      master.gain.value = 0.88;
       master.connect(ctx.destination);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = 0.34;
       musicGain.connect(master);
 
+      natureGain = ctx.createGain();
+      natureGain.connect(master);
+
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = 0.72;
       sfxGain.connect(master);
+      applyVolumes();
     }
     if (ctx.state === 'suspended') {
       ctx.resume().then(() => {
@@ -81,45 +115,35 @@
     return buf;
   }
 
-  function applyBgmBalance() {
-    if (bgmTrack) {
-      bgmTrack.volume = bgmDucked ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
-    }
-    if (windVol && ctx) {
-      const targetWind = bgmUsingFile ? (bgmDucked ? 0.04 : 0.13) : (bgmDucked ? 0.10 : 0.42);
-      windVol.gain.setTargetAtTime(targetWind, ctx.currentTime, 0.35);
-    }
-  }
-
   function startBgmTrack() {
     if (bgmTrack) {
-      applyBgmBalance();
+      applyVolumes();
       if (enabled && !document.hidden && bgmUsingFile && bgmTrack.paused) bgmTrack.play().catch(() => {});
       return;
     }
     try {
       const a = new Audio('assets/audio/forest-music.mp3');
       a.loop = true;
-      a.volume = bgmDucked ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
       a.preload = 'auto';
       a.addEventListener('canplaythrough', () => {
         bgmUsingFile = true;
-        applyBgmBalance();
+        applyVolumes();
         if (enabled && !document.hidden) {
-          stopSchedulers();
+          if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
           a.play().catch(() => {});
         }
       }, { once: true });
       a.addEventListener('error', () => {
         bgmUsingFile = false;
-        applyBgmBalance();
+        applyVolumes();
       }, { once: true });
       bgmTrack = a;
+      applyVolumes();
       if (enabled && !document.hidden) {
         a.play().then(() => {
           bgmUsingFile = true;
-          stopSchedulers();
-          applyBgmBalance();
+          if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
+          applyVolumes();
         }).catch(() => {});
       }
     } catch {}
@@ -130,7 +154,7 @@
     ambientStarted = true;
     startBgmTrack();
 
-    // 1. Gentle Forest Wind through leaves (looping filtered pink noise + slow LFO swell)
+    // 1. Gentle Forest Wind (looping filtered pink noise + slow LFO)
     const windSrc = ctx.createBufferSource();
     windSrc.buffer = makeNoiseBuffer(6.0, true);
     windSrc.loop = true;
@@ -149,49 +173,62 @@
     lfoGain.connect(windFilter.frequency);
 
     windVol = ctx.createGain();
-    windVol.gain.value = bgmUsingFile ? 0.13 : 0.42;
+    windVol.gain.value = bgmUsingFile ? 0.18 : 0.42;
 
     windSrc.connect(windFilter);
     windFilter.connect(windVol);
-    windVol.connect(musicGain);
+    windVol.connect(natureGain);
     windSrc.start();
     lfo.start();
 
-    // 2. Soft Woodland Birdsong scheduler (fallback if external soundtrack is unavailable)
-    if (!bgmUsingFile) startSchedulers();
+    startNatureScheduler();
+    if (!bgmUsingFile) startMelodyFallback();
   }
 
   function stopSchedulers() {
-    if (birdTimer) { clearTimeout(birdTimer); birdTimer = null; }
+    if (natureTimer) { clearTimeout(natureTimer); natureTimer = null; }
     if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
   }
 
-  function startSchedulers() {
-    stopSchedulers();
+  // Day/Night living nature cues (birds by day, crickets & distant owl by night!)
+  function startNatureScheduler() {
+    if (natureTimer) { clearTimeout(natureTimer); natureTimer = null; }
     if (!ctx || !enabled) return;
-    const scheduleBird = () => {
+    const tick = () => {
       if (!ctx || !enabled) return;
-      const delay = 3800 + Math.random() * 6500;
-      birdTimer = setTimeout(() => {
-        if (ctx && enabled && !document.hidden && ctx.state === 'running') playBirdChirp();
-        scheduleBird();
+      const night = (window.__mutalesyeAtmos?.nightStrength || 0) > 0.32;
+      const winter = window.__mutalesyeSeason === 'winter';
+      const delay = night ? (2800 + Math.random() * 4400) : (4800 + Math.random() * 6800);
+      natureTimer = setTimeout(() => {
+        if (ctx && enabled && !document.hidden && ctx.state === 'running' && vols.nature > 0.02) {
+          if (night) {
+            if (Math.random() < 0.24) playDistantOwl();
+            else if (!winter) playNightCrickets();
+          } else {
+            playBirdChirp(winter);
+          }
+        }
+        tick();
       }, delay);
     };
-    scheduleBird();
+    tick();
+  }
 
+  function startMelodyFallback() {
+    if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
+    if (!ctx || !enabled) return;
     const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
     const scheduleNote = () => {
-      if (!ctx || !enabled) return;
+      if (!ctx || !enabled || bgmUsingFile) return;
       const delay = 2600 + Math.random() * 4200;
       melodyTimer = setTimeout(() => {
-        if (ctx && enabled && !document.hidden && ctx.state === 'running') {
+        if (ctx && enabled && !bgmUsingFile && !document.hidden && ctx.state === 'running') {
           const base = scale[Math.floor(Math.random() * scale.length)];
           playAmbientChime(base, 0.11, 2.4);
           if (Math.random() < 0.45) {
             setTimeout(() => {
-              if (ctx && enabled && !document.hidden && ctx.state === 'running') {
-                const second = scale[Math.floor(Math.random() * scale.length)];
-                playAmbientChime(second, 0.08, 2.1);
+              if (ctx && enabled && !bgmUsingFile && !document.hidden && ctx.state === 'running') {
+                playAmbientChime(scale[Math.floor(Math.random() * scale.length)], 0.08, 2.1);
               }
             }, 340 + Math.random() * 260);
           }
@@ -212,25 +249,61 @@
     }
   });
 
-  function playBirdChirp() {
+  function playBirdChirp(winter = false) {
     const now = ctx.currentTime;
-    const chirps = 2 + Math.floor(Math.random() * 2);
-    const baseFreq = 2200 + Math.random() * 1100;
+    const chirps = winter ? 2 : (2 + Math.floor(Math.random() * 2));
+    const baseFreq = (winter ? 2600 : 2100) + Math.random() * 950;
     for (let i = 0; i < chirps; i++) {
-      const t = now + i * 0.14;
+      const t = now + i * 0.15;
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(baseFreq, t);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.32, t + 0.05);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, t + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.28, t + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.90, t + 0.11);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.045, t + 0.025);
+      g.gain.linearRampToValueAtTime(0.032, t + 0.025);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      osc.connect(g);
-      g.connect(musicGain);
-      osc.start(t);
-      osc.stop(t + 0.13);
+      osc.connect(g); g.connect(natureGain);
+      osc.start(t); osc.stop(t + 0.13);
+    }
+  }
+
+  function playNightCrickets() {
+    const now = ctx.currentTime;
+    const pulses = 3 + Math.floor(Math.random() * 3);
+    const freq = 4150 + Math.random() * 420;
+    for (let i = 0; i < pulses; i++) {
+      const t = now + i * 0.085;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.setValueAtTime(freq * 1.03, t + 0.025);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.014, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.062);
+      osc.connect(g); g.connect(natureGain);
+      osc.start(t); osc.stop(t + 0.07);
+    }
+  }
+
+  function playDistantOwl() {
+    const now = ctx.currentTime;
+    // Classic cozy two-note woodland owl "hoo... hoo-hoo"
+    const notes = [[0, 415, 385, 0.28, 0.034], [0.46, 405, 360, 0.44, 0.038]];
+    for (const [off, f1, f2, dur, vol] of notes) {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(natureGain);
+      osc.start(t); osc.stop(t + dur + 0.04);
     }
   }
 
@@ -249,14 +322,10 @@
 
     const g2 = ctx.createGain();
     g2.gain.value = 0.25;
-    osc2.connect(g2);
-    g2.connect(g);
-    osc.connect(g);
-    g.connect(musicGain);
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + dur + 0.05);
-    osc2.stop(now + dur + 0.05);
+    osc2.connect(g2); g2.connect(g);
+    osc.connect(g); g.connect(musicGain);
+    osc.start(now); osc2.start(now);
+    osc.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
   }
 
   function tone(freq, startOffset, duration, type = 'sine', volume = 0.2, endFreq = null) {
@@ -270,10 +339,8 @@
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(volume, now + Math.min(0.025, duration * 0.25));
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(g);
-    g.connect(sfxGain);
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
+    osc.connect(g); g.connect(sfxGain);
+    osc.start(now); osc.stop(now + duration + 0.03);
   }
 
   function noiseBurst(startOffset, duration, filterFreq, q, volume) {
@@ -289,59 +356,66 @@
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(volume, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    src.connect(flt);
-    flt.connect(g);
-    g.connect(sfxGain);
-    src.start(now);
-    src.stop(now + duration + 0.04);
+    src.connect(flt); flt.connect(g); g.connect(sfxGain);
+    src.start(now); src.stop(now + duration + 0.04);
+  }
+
+  function haptic(kind = 'ui') {
+    try {
+      if (!navigator.vibrate) return;
+      const map = { ui: 8, step: 11, crystal: [14, 28, 22], trap: [32, 28, 18], deliver: [16, 24, 16, 24, 28], dice: [10, 22, 10, 18, 16] };
+      navigator.vibrate(map[kind] || 10);
+    } catch {}
   }
 
   const AudioAPI = {
     isEnabled: () => enabled,
+    getVolumes: () => ({ ...vols }),
+    setVolume(channel, value) {
+      if (!(channel in vols)) return vols;
+      vols[channel] = Math.max(0, Math.min(1, Number(value) || 0));
+      saveVols();
+      applyVolumes();
+      return { ...vols };
+    },
     setEnabled(val) {
       enabled = !!val;
       try { localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0'); } catch {}
       if (master && ctx) {
-        master.gain.setTargetAtTime(enabled ? 0.85 : 0.0001, ctx.currentTime, 0.08);
+        master.gain.setTargetAtTime(enabled ? 0.88 : 0.0001, ctx.currentTime, 0.08);
       }
       if (enabled) {
         ensureContext();
         if (bgmTrack && bgmUsingFile) bgmTrack.play().catch(() => {});
-        else if (ambientStarted) startSchedulers();
+        else if (ambientStarted) startMelodyFallback();
+        if (ambientStarted) startNatureScheduler();
       } else {
         stopSchedulers();
         if (bgmTrack && !bgmTrack.paused) bgmTrack.pause();
       }
       return enabled;
     },
-    toggle() {
-      return AudioAPI.setEnabled(!enabled);
-    },
+    toggle() { return AudioAPI.setEnabled(!enabled); },
     unlock() {
       ensureContext();
       if (enabled && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
         bgmTrack.play().catch(() => {});
       }
     },
-    setDucking(val) {
-      bgmDucked = !!val;
-      applyBgmBalance();
-    },
+    setDucking(val) { bgmDucked = !!val; applyVolumes(); },
+    haptic,
 
-    // Tactile remote UI sounds
     ui(type = 'move') {
+      if (type === 'ok') haptic('ui');
       if (!ensureContext()) return;
-      if (type === 'move') {
-        tone(520, 0, 0.045, 'triangle', 0.06, 610);
-      } else if (type === 'ok') {
-        tone(580, 0, 0.065, 'triangle', 0.11, 780);
-      } else if (type === 'back') {
-        tone(440, 0, 0.075, 'triangle', 0.09, 310);
-      }
+      if (type === 'move') tone(520, 0, 0.045, 'triangle', 0.06, 610);
+      else if (type === 'ok') tone(580, 0, 0.065, 'triangle', 0.11, 780);
+      else if (type === 'back') tone(440, 0, 0.075, 'triangle', 0.09, 310);
     },
 
-    // Movement & footsteps
-    step(isFlight = false) {
+    // Movement & surface-aware tactile footsteps (moss, stone, water, snow, raven flight)
+    step(isFlight = false, surface = '') {
+      haptic('step');
       if (!ensureContext()) return;
       if (isFlight) {
         noiseBurst(0, 0.24, 900, 1.2, 0.32);
@@ -349,78 +423,90 @@
         tone(420, 0.02, 0.22, 'sine', 0.11, 680);
         return;
       }
-      // Three light forest footsteps on moss & leaves
-      noiseBurst(0.00, 0.07, 620, 1.8, 0.34);
+      const surf = surface || (window.__mutalesyeSeason === 'winter' ? 'snow' : 'moss');
+      if (surf === 'snow') {
+        noiseBurst(0.00, 0.08, 2200, 1.4, 0.26);
+        tone(175, 0.00, 0.05, 'sine', 0.10, 110);
+        noiseBurst(0.11, 0.09, 2500, 1.5, 0.24);
+        tone(190, 0.11, 0.05, 'sine', 0.09, 120);
+        return;
+      }
+      if (surf === 'water') {
+        noiseBurst(0.00, 0.10, 1350, 1.1, 0.28);
+        tone(290, 0.01, 0.09, 'sine', 0.12, 460);
+        noiseBurst(0.12, 0.11, 1550, 1.2, 0.24);
+        tone(340, 0.13, 0.08, 'sine', 0.10, 520);
+        return;
+      }
+      if (surf === 'stone') {
+        tone(310, 0.00, 0.045, 'triangle', 0.18, 180);
+        tone(360, 0.10, 0.045, 'triangle', 0.16, 200);
+        tone(295, 0.20, 0.050, 'triangle', 0.14, 170);
+        return;
+      }
+      // Three warm wooden footsteps on mossy leaves
+      noiseBurst(0.00, 0.07, 620, 1.8, 0.32);
       tone(135, 0.00, 0.06, 'sine', 0.16, 85);
-      noiseBurst(0.10, 0.07, 740, 1.8, 0.30);
+      noiseBurst(0.10, 0.07, 740, 1.8, 0.28);
       tone(150, 0.10, 0.06, 'sine', 0.14, 92);
-      noiseBurst(0.20, 0.08, 560, 1.5, 0.26);
+      noiseBurst(0.20, 0.08, 560, 1.5, 0.24);
       tone(125, 0.20, 0.07, 'sine', 0.12, 80);
     },
 
-    // Card discovery & obstacle event sounds
     card(kind, avoidedTrap = false) {
+      if (kind === 'treasure' || kind === 'special_treasure') haptic('crystal');
+      else if (!avoidedTrap && (kind === 'trap' || kind === 'delay' || kind === 'skip' || kind === 'confusion')) haptic('trap');
       if (!ensureContext()) return;
-      if (avoidedTrap) {
-        AudioAPI.skill('pig');
-        return;
-      }
+      if (avoidedTrap) { AudioAPI.skill('pig'); return; }
+      // Gentle leaf rustle on reveal
+      noiseBurst(0, 0.14, 1300, 1.3, 0.14);
       if (kind === 'trap' || kind === 'delay' || kind === 'skip' || kind === 'confusion') {
-        // Falling into a pit / caught in snare
         tone(210, 0.00, 0.26, 'sawtooth', 0.14, 72);
         tone(145, 0.08, 0.32, 'triangle', 0.22, 58);
         noiseBurst(0.05, 0.22, 340, 1.2, 0.35);
         return;
       }
       if (kind === 'retreat' || kind === 'lair') {
-        // Beast / obstacle pushback
         tone(160, 0.00, 0.18, 'sawtooth', 0.16, 95);
         tone(120, 0.14, 0.24, 'triangle', 0.20, 68);
         noiseBurst(0.02, 0.18, 480, 1.1, 0.32);
         return;
       }
       if (kind === 'special_treasure') {
-        // Heart of the Forest shimmer
         [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.065, 0.45, 'triangle', 0.18));
         return;
       }
       if (kind === 'treasure') {
-        // Crystal discovery chime
         [587.33, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.07, 0.36, 'sine', 0.18));
         return;
       }
       if (kind === 'source') {
-        // Herb bag / Scroll chime
         noiseBurst(0, 0.14, 1500, 1.4, 0.22);
         [440, 554.37, 659.25].forEach((f, i) => tone(f, i * 0.07, 0.30, 'triangle', 0.15));
         return;
       }
       if (kind === 'ally') {
-        // Heroic forest ally horn/flute triad
         [392.0, 493.88, 587.33, 783.99].forEach((f, i) => tone(f, i * 0.08, 0.42, 'triangle', 0.19));
         return;
       }
       if (kind === 'portal' || kind === 'cave' || kind === 'home' || ['direction','slide','launch','flight','knight'].includes(kind)) {
-        // Mystic passage / wind jump
         tone(340, 0, 0.35, 'sine', 0.16, 720);
         noiseBurst(0.04, 0.28, 1200, 2.0, 0.24);
         return;
       }
-      // Soft leaf reveal for neutral/safe tiles
-      noiseBurst(0, 0.16, 1100, 1.2, 0.18);
       tone(392, 0.02, 0.18, 'sine', 0.09, 440);
     },
 
-    // Archer bow shot
     shoot() {
+      haptic('step');
       if (!ensureContext()) return;
       tone(280, 0, 0.10, 'triangle', 0.22, 160);
       noiseBurst(0.04, 0.22, 2200, 2.2, 0.34);
       tone(190, 0.20, 0.14, 'sine', 0.20, 90);
     },
 
-    // Hero special ability magical chime
     skill(role) {
+      haptic('crystal');
       if (!ensureContext()) return;
       const chords = {
         pig: [440, 554.37, 659.25, 880],
@@ -437,14 +523,22 @@
       });
     },
 
-    // Crystal or herb delivered to camp
-    deliver() {
+    // Rising crystalline chime for each delivered crystal!
+    deliver(scoreStreak) {
+      haptic('deliver');
       if (!ensureContext()) return;
-      [392.0, 523.25, 659.25, 783.99].forEach((f, i) => tone(f, i * 0.08, 0.48, 'triangle', 0.20));
+      const s = typeof scoreStreak === 'number' ? Math.max(0, scoreStreak - 1) : deliverCount++;
+      const mul = Math.min(1.42, 1 + s * 0.065);
+      [392.0, 523.25, 659.25, 783.99].forEach((f, i) => tone(f * mul, i * 0.075, 0.50, 'triangle', 0.20));
     },
 
-    // Victory fanfare
+    turnChime() {
+      if (!ensureContext()) return;
+      tone(523.25, 0, 0.18, 'sine', 0.08, 659.25);
+    },
+
     victory() {
+      haptic('deliver');
       if (!ensureContext()) return;
       [392.0, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
         tone(f, i * 0.10, 0.65, 'triangle', 0.22);
@@ -453,10 +547,7 @@
     }
   };
 
-  // Unlock audio on first remote press or click
-  const unlockOnce = () => {
-    AudioAPI.unlock();
-  };
+  const unlockOnce = () => { AudioAPI.unlock(); };
   document.addEventListener('keydown', unlockOnce, { passive: true });
   document.addEventListener('pointerdown', unlockOnce, { passive: true });
 

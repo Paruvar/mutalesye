@@ -501,6 +501,17 @@
       return;
     }
 
+    if (msg.type === 'emote' && matchStarted) {
+      const emoji = String(msg.emoji || '').slice(0, 4);
+      const sender = roster.find(r => r.clientId === conn._cid)?.name || ot('seatYou');
+      if (emoji) {
+        const pkt = { type: 'emote', emoji, sender };
+        broadcastToGuests(pkt, conn._cid);
+        showEmoteBubble(emoji, sender);
+      }
+      return;
+    }
+
     if (msg.type === 'state' && matchStarted) {
       const senderSeat = conn._seat;
       if (senderSeat !== authoritativeActive) return; // Authoritative turn guard
@@ -520,7 +531,7 @@
     rev = 1;
     authoritativeActive = 0;
     const playerNames = roster.map(r => r.name);
-    const chosenSize = Math.max(mapSize, playerNames.length <= 4 ? 117 : playerNames.length === 5 ? 200 : playerNames.length === 6 ? 220 : 300);
+    const chosenSize = mapSize === 64 ? 64 : Math.max(mapSize, playerNames.length <= 4 ? 117 : playerNames.length === 5 ? 200 : playerNames.length === 6 ? 220 : 300);
     const initialState = hooks?.startOnlineGame?.({
       playersNames: playerNames,
       mapSize: chosenSize,
@@ -619,6 +630,10 @@
       closeModal();
       updateOnlinePill();
       if (msg.state?.active === mySeat) showToast(ot('yourTurnToast'), 'ok');
+      return;
+    }
+    if (msg.type === 'emote') {
+      if (msg.emoji) showEmoteBubble(msg.emoji, msg.sender || '');
       return;
     }
     if (msg.type === 'state') {
@@ -781,6 +796,50 @@
         color: #e8fff5 !important; border-radius: 12px !important;
         padding: 9px 14px !important; font-weight: 700 !important;
       }
+      .ol-qr-wrap {
+        display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px;
+        margin: 12px auto 4px;
+      }
+      .ol-qr-wrap svg {
+        border-radius: 12px; border: 3px solid rgba(255, 230, 166, 0.55);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      }
+      .ol-qr-hint { font-size: 0.78rem; color: #b7d2c6; }
+      .ol-emote-bar {
+        position: fixed; right: max(12px, env(safe-area-inset-right)); top: 64px; z-index: 44;
+        display: flex; flex-direction: column; gap: 5px;
+        padding: 6px; border-radius: 14px;
+        background: rgba(14, 30, 26, 0.80); backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 232, 174, 0.28);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      }
+      .ol-emote-bar[hidden] { display: none !important; }
+      .ol-emote-btn {
+        width: 34px; height: 34px; border-radius: 10px; border: 1px solid transparent;
+        background: rgba(255, 255, 255, 0.06); font-size: 1.05rem; cursor: pointer;
+        display: grid; place-items: center; transition: transform 0.14s, background 0.14s;
+      }
+      .ol-emote-btn:hover { transform: scale(1.14); background: rgba(255, 232, 174, 0.18); border-color: rgba(255, 232, 174, 0.42); }
+      .ol-emote-float {
+        position: fixed; left: 50%; top: 24%; transform: translate(-50%, 0); z-index: 95;
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 18px; border-radius: 999px;
+        background: rgba(14, 32, 26, 0.92); border: 1.5px solid rgba(255, 232, 174, 0.58);
+        color: #fff5d8; font-weight: 700; font-size: 1rem;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); pointer-events: none;
+        animation: olEmoteRise 2.1s ease-out forwards;
+      }
+      .ol-emote-float .em { font-size: 1.55rem; }
+      @keyframes olEmoteRise {
+        0%   { opacity: 0; transform: translate(-50%, 18px) scale(0.75); }
+        16%  { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+        75%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
+      }
+      @media (max-width: 767px) {
+        .ol-emote-bar { flex-direction: row; top: auto; bottom: calc(182px + env(safe-area-inset-bottom)); right: 10px; padding: 4px 6px; }
+        .ol-emote-btn { width: 30px; height: 30px; font-size: 0.95rem; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -878,6 +937,15 @@
         acts.appendChild(shareBtn);
       }
       box.append(big, acts);
+      if (window.MutalesyeQR?.toSvg) {
+        const qrSvg = window.MutalesyeQR.toSvg(url, 138);
+        if (qrSvg) {
+          const qrw = document.createElement('div');
+          qrw.className = 'ol-qr-wrap';
+          qrw.innerHTML = qrSvg + '<span class="ol-qr-hint">📱 QR · ' + roomCode + '</span>';
+          box.appendChild(qrw);
+        }
+      }
       body.appendChild(box);
 
       // Roster list
@@ -972,7 +1040,7 @@
       szField.className = 'ol-field';
       szField.textContent = ot('mapSize');
       const szSel = document.createElement('select');
-      [117, 200, 220, 300].forEach(n => {
+      [64, 117, 200, 220, 300].forEach(n => {
         const o = document.createElement('option');
         o.value = String(n); o.textContent = n + ' ' + ot('tiles');
         szSel.appendChild(o);
@@ -1032,7 +1100,54 @@
     if (modal) modal.hidden = true;
   }
 
+  function showEmoteBubble(emoji, sender = '') {
+    const b = document.createElement('div');
+    b.className = 'ol-emote-float';
+    b.innerHTML = `<span class="em">${emoji}</span>` + (sender ? `<span>${String(sender).replace(/</g, '&lt;')}</span>` : '');
+    document.body.appendChild(b);
+    window.ForestAudio?.ui('ok');
+    setTimeout(() => b.remove(), 2200);
+  }
+
+  let lastEmoteAt = 0;
+  function sendEmote(emoji) {
+    if (!isActive() || Date.now() - lastEmoteAt < 900) return;
+    lastEmoteAt = Date.now();
+    const myName = roster.find(r => r.seat === mySeat)?.name || '';
+    showEmoteBubble(emoji, myName);
+    if (role === 'host') {
+      broadcastToGuests({ type: 'emote', emoji, sender: myName });
+    } else if (hostConn && hostConn.open) {
+      try { hostConn.send({ type: 'emote', emoji }); } catch {}
+    }
+  }
+
+  function updateEmoteBar() {
+    let bar = document.getElementById('onlineEmoteBar');
+    if (!bar) {
+      const table = document.getElementById('table');
+      if (!table) return;
+      injectStyles();
+      bar = document.createElement('div');
+      bar.id = 'onlineEmoteBar';
+      bar.className = 'ol-emote-bar';
+      bar.hidden = true;
+      ['👋', '✨', '💎', '😱', '👏', '🦉'].forEach(em => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ol-emote-btn';
+        btn.textContent = em;
+        btn.setAttribute('aria-label', em);
+        btn.onclick = () => sendEmote(em);
+        bar.appendChild(btn);
+      });
+      table.appendChild(bar);
+    }
+    bar.hidden = !isActive();
+  }
+
   function updateOnlinePill() {
+    updateEmoteBar();
     let pill = document.getElementById('onlineStatusPill');
     if (!pill) {
       const mapSystem = document.querySelector('#table .map-system');

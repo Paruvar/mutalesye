@@ -1,0 +1,73 @@
+/* Mutalesye Offline PWA Service Worker (v1.3.0) */
+const CACHE_NAME = 'mutalesye-v1.3.0';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './style.css',
+  './map.css',
+  './table-theme.css',
+  './modern-cover.css',
+  './tv.css',
+  './responsive.css',
+  './i18n.js',
+  './locales-cards.js',
+  './locales-rules.js',
+  './data.js',
+  './engine.js',
+  './saves.js',
+  './board.js',
+  './card-scenes.js',
+  './tv-audio.js',
+  './skins.js',
+  './online.js',
+  './app.js',
+  './dice3d.js',
+  './rules-guide.js',
+  './tv.js',
+  './enhancements.js',
+  './vendor/three.min.js',
+  './vendor/peerjs.min.js',
+  './assets/cover-hero.jpg',
+  './assets/menu-banner.jpg',
+  './assets/terrain/canopy.webp',
+  './assets/audio/forest-music.mp3'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(CORE_ASSETS.map(url => cache.add(url)))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Stale-while-revalidate for local assets so offline works 100% and online stays fresh
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(req, { ignoreSearch: true });
+      const netPromise = fetch(req).then(res => {
+        if (res && res.ok && res.type === 'basic') {
+          cache.put(req, res.clone()).catch(() => {});
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || netPromise;
+    })
+  );
+});
