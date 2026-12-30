@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.4.0 — Modernized 4-Block Party Menu) */
-const CACHE_NAME = 'mutalesye-v1.4.0';
+/* Mutalesye Offline PWA Service Worker (v1.5.0 — AI Bots, Victory Postcard, Mini-Radar, Replay & Tutorial) */
+const CACHE_NAME = 'mutalesye-v1.5.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,9 @@ const CORE_ASSETS = [
   './tv-audio.js',
   './skins.js',
   './online.js',
+  './bot.js',
+  './victory-card.js',
+  './hud-widgets.js',
   './app.js',
   './dice3d.js',
   './rules-guide.js',

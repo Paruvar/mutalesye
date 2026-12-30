@@ -286,8 +286,124 @@
     try { activeSlot = saves.write('live', partyName, state, heroIndex, activeSlot); storeAvailable = true; return true; }
     catch { storeAvailable = false; return false; }
   }
+  let botTimer = null;
+  function cancelBotTurn() {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  }
   function myTurn() {
+    if (window.MutalesyeBot?.isCurrentTurnBot?.(state)) return false;
     return !window.MutalesyeOnline?.isActive() || window.MutalesyeOnline.isMyTurn(state);
+  }
+  function scheduleBotTurn() {
+    if (!state || state.finished || $('table').hidden) return;
+    if (!window.MutalesyeBot?.isCurrentTurnBot?.(state)) return;
+    if (botTimer) return;
+    const activePl = state.players[state.active];
+    if (activePl) $('event').textContent = window.MutalesyeBot.t('thinking', { name: activePl.name });
+    botTimer = setTimeout(() => {
+      botTimer = null;
+      runBotStep();
+    }, state.acted ? 780 : 620);
+  }
+  function runBotStep() {
+    if (!state || state.finished || $('table').hidden) return;
+    if (!window.MutalesyeBot?.isCurrentTurnBot?.(state)) return;
+    const level = window.MutalesyeBot.getBotLevel(state);
+    const act = window.MutalesyeBot.chooseAction(state, level);
+    const p = state.players[state.active];
+    if (!act || act.type === 'endTurn' || act.type === 'pass') {
+      if (game.endTurn(state)) {
+        window.ForestAudio?.turnChime?.();
+        heroIndex = 0; mode = 'move'; save(); render();
+        if (state.finished) showWinners();
+        else if (!window.MutalesyeBot.isCurrentTurnBot(state)) board?.focusHero?.(true);
+      }
+      return;
+    }
+    if (act.type === 'take' || act.type === 'takeNow') {
+      const h = p.heroes[act.heroIndex];
+      const feedback = actionFeedback();
+      if (game.take(state, act.heroIndex, act.item, feedback)) {
+        heroIndex = act.heroIndex;
+        const gIdx = toGrid(state.tiles[h.pos]);
+        if (act.item === 'crystal' || act.item === 'heart') board?.flyCrystal?.(gIdx, gIdx, act.item === 'heart');
+        save(); render();
+      } else {
+        game.leaveLoot(state, act.heroIndex);
+        save(); render();
+      }
+      return;
+    }
+    if (act.type === 'leaveLoot') {
+      game.leaveLoot(state, act.heroIndex);
+      save(); render();
+      return;
+    }
+    if (act.type === 'equipScroll') {
+      game.equipScroll(state, act.heroIndex);
+      save(); render();
+      return;
+    }
+    if (act.type === 'rest') {
+      const hadScroll = !!(p.heroes[act.heroIndex]?.scroll);
+      if (game.rest(state, act.heroIndex)) {
+        if (hadScroll) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'scrolls');
+        heroIndex = act.heroIndex;
+        window.MutalesyeHud?.pushLog?.({ actor: p.name, color: p.color, text: state.lastEvent, grid: toGrid(state.tiles[p.heroes[act.heroIndex].pos]) });
+        save(); render();
+      }
+      return;
+    }
+    if (act.type === 'shoot') {
+      const feedback = actionFeedback();
+      heroIndex = act.heroIndex;
+      const fromG = toGrid(state.tiles[p.heroes[act.heroIndex].pos]);
+      const toG = toGrid(state.tiles[act.target]);
+      if (game.shoot(state, act.heroIndex, act.target, feedback)) {
+        window.MutalesyeVictory?.recordEvent?.(state, state.active, 'shots');
+        window.ForestAudio?.shoot();
+        board?.shootArrow?.(fromG, toG);
+        board?.panToCell?.(toG, true);
+        window.MutalesyeHud?.pushLog?.({ actor: p.name, color: p.color, text: state.lastEvent, grid: toG });
+        window.MutalesyeHud?.showReplayToast?.({ actor: p.name, title: '🏹 ' + T('actShoot'), text: state.lastEvent, grid: toG });
+        save(); render();
+      }
+      return;
+    }
+    if (act.type === 'move') {
+      heroIndex = act.heroIndex;
+      const h = p.heroes[act.heroIndex];
+      const tile = state.tiles[act.target];
+      const hidden = !tile.revealed;
+      const startG = toGrid(state.tiles[h.pos]);
+      const prevScore = p.score, prevScrolls = p.scrolls, wasDelay = h.delay;
+      const isFlight = h.role === 'raven' && Math.max(Math.abs(tile.x - state.tiles[h.pos].x), Math.abs(tile.y - state.tiles[h.pos].y)) === 2;
+      const arrival = ForestScenes.effect(tile);
+      const feedback = actionFeedback();
+      if (game.move(state, act.heroIndex, act.target, feedback)) {
+        if (hidden && tile.revealed) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'opened');
+        if (!wasDelay && h.delay) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'traps');
+        const dstG = toGrid(state.tiles[h.pos]);
+        window.ForestAudio?.step(isFlight);
+        if (h.pos === tile.index) board?.queueStep?.(startG, toGrid(tile), isFlight);
+        board?.arrival?.(toGrid(tile), feedback.notes.some(n => n.role === 'pig') ? 'trail' : arrival);
+        board?.panToCell?.(dstG, true);
+        if (p.score > prevScore) board?.flyCrystal?.(startG, dstG, false);
+        if (p.score > prevScore || p.scrolls > prevScrolls) window.ForestAudio?.deliver(p.score);
+        if (feedback.notes.length) triggerSkillMagic(feedback.notes, dstG);
+        const card = tile.cardId ? cards.get(tile.cardId) : null;
+        const cTitle = card ? cardName(card) : '';
+        window.MutalesyeHud?.pushLog?.({ actor: p.name, color: p.color, text: (hidden && cTitle ? cTitle + ' — ' : '') + state.lastEvent, grid: dstG });
+        if (hidden && card) {
+          window.ForestAudio?.card(tile.kind, feedback.notes.some(n => n.role === 'pig'));
+          window.MutalesyeHud?.showReplayToast?.({ actor: p.name, title: cTitle, text: state.lastEvent, image: card.image, grid: dstG });
+        }
+        save(); render();
+      } else {
+        game.endTurn(state);
+        save(); render();
+      }
+    }
   }
   function syncOnline(fx = null) {
     if (window.MutalesyeOnline?.isActive() && state) {
@@ -543,18 +659,36 @@
       }
     });
     render(); board.focusHero(false); window.scrollTo(0, 0);
+    window.MutalesyeHud?.clearLog?.();
+    if (!window.MutalesyeOnline?.isActive?.()) {
+      setTimeout(() => window.MutalesyeHud?.startTutorial?.(false), 650);
+    }
   }
   $('smaller').onclick = () => board?.zoomBy(1 / 1.25);
   $('larger').onclick = () => board?.zoomBy(1.25);
   $('fit').onclick = () => board?.resetView();
   $('follow').onclick = () => board?.focusHero();
   $('startForm').onsubmit = e => {
-    e.preventDefault(); dismiss();
+    e.preventDefault(); dismiss(); cancelBotTurn();
     partyName = $('sessionName').value.trim() || saves.defaultName(); activeSlot = null;
     const rawSeed = ($('forestSeed')?.value || '').trim();
-    const opts = { players: names.slice(0, count), size: Number($('mapSize').value) };
+    const botModeVal = $('botMode')?.value || 'off';
+    const plNames = names.slice(0, count);
+    if (botModeVal !== 'off' && window.MutalesyeBot) {
+      const botBase = window.MutalesyeBot.t('botName');
+      for (let i = 1; i < plNames.length; i++) {
+        if (/^(Отряд|Squad|Escuadrón|Trupp|Équipe|Esquadrão|小队|部隊)\s+\d+$/i.test(plNames[i])) {
+          plNames[i] = '🤖 ' + botBase + (plNames.length > 2 ? ' ' + i : '');
+        }
+      }
+    }
+    const opts = { players: plNames, size: Number($('mapSize').value) };
     if (rawSeed) opts.seed = rawSeed;
     state = game.create(opts, data.tiles);
+    if (botModeVal !== 'off') {
+      state.bots = Array.from({ length: count - 1 }, (_, i) => i + 1);
+      state.botLevel = botModeVal;
+    }
     applyEquippedSkins(state);
     heroIndex = 0; mode = 'move'; save(); showGame();
   };
@@ -575,6 +709,8 @@
 
   function leaveTable() {
     if (!canLeaveUnsaved()) return;
+    cancelBotTurn();
+    window.MutalesyeHud?.hideAll?.();
     if (window.MutalesyeOnline?.isInRoom()) window.MutalesyeOnline.leaveRoom();
     dismiss(); state = null; activeSlot = null; $('sessionName').value = saves.defaultName();
     $('table').hidden = true; $('lobby').hidden = false; document.body.classList.remove('playing');
@@ -779,6 +915,12 @@
       bookLink('📖 ' + T('rulesAndControls'), 'start', 'secondary pm-chip book-link'),
       bookLink('▦ ' + T('cardCatalog'), 'cards', 'secondary pm-chip book-link')
     );
+    if (window.MutalesyeHud) {
+      docsGrid.append(button(window.MutalesyeHud.t('tutMenuBtn'), 'secondary pm-chip', () => {
+        dismiss();
+        window.MutalesyeHud.startTutorial(true);
+      }));
+    }
     const utilRow = el('div', 'pm-util-row');
     const seedPrefix = (curLang === 'ru') ? '🌱 Зерно карты: ' : '🌱 Map Seed: ';
     const seedBtn = button(seedPrefix + state.seed, 'secondary pm-seed-btn', async () => {
@@ -914,8 +1056,12 @@
     const feedback = actionFeedback();
     const ok = mode === 'shoot' ? game.shoot(state, heroIndex, tile.index, feedback) : game.move(state, heroIndex, tile.index, feedback);
     if (!ok) return;
-    if (mode === 'shoot') window.ForestAudio?.shoot();
-    else {
+    if (mode === 'shoot') {
+      window.MutalesyeVictory?.recordEvent?.(state, state.active, 'shots');
+      window.ForestAudio?.shoot();
+    } else {
+      if (hidden && tile.revealed) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'opened');
+      if (!wasDelay && activeHero.delay) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'traps');
       const cardInfo = tile.cardId ? cards.get(tile.cardId) : null;
       const tName = ((cardInfo?.title || '') + ' ' + (tile.kind || '')).toLowerCase();
       const surf = /болот|рек|вод|озер|руч|топ|swamp|river|water/.test(tName) ? 'water'
@@ -938,16 +1084,28 @@
     if (feedback.notes.length) {
       triggerSkillMagic(feedback.notes, heroNowGrid);
     }
+    const openedCardObj = (hidden && tile.revealed && tile.cardId) ? cards.get(tile.cardId) : null;
     const fx = {
       step: (walking && activeHero.pos === tile.index) ? { from: start, to: toGrid(tile), isFlight, arrival: feedback.notes.some(n => n.role === 'pig') ? 'trail' : arrival } : null,
-      shoot: !walking,
+      shoot: !walking ? { from: start, to: toGrid(tile) } : false,
       delivered,
+      actorName: activePlayer.name,
+      actorColor: activePlayer.color,
       cardKind: (hidden && tile.revealed) ? tile.kind : null,
+      cardTitle: openedCardObj ? cardName(openedCardObj) : '',
+      cardImage: openedCardObj ? openedCardObj.image : '',
+      eventText: state.lastEvent,
       avoided: feedback.notes.some(n => n.role === 'pig'),
       skills: feedback.notes,
       heroGrid: heroNowGrid,
       focusGrid: heroNowGrid
     };
+    window.MutalesyeHud?.pushLog?.({
+      actor: activePlayer.name,
+      color: activePlayer.color,
+      text: (fx.cardTitle ? fx.cardTitle + ' — ' : '') + state.lastEvent,
+      grid: heroNowGrid
+    });
     syncOnline(fx);
     if (hidden && tile.revealed) {
       const avoided = feedback.notes.some(n => n.role === 'pig');
@@ -988,6 +1146,7 @@
       list.append(row);
     });
     body.append(list);
+    window.MutalesyeVictory?.renderInto?.(body, state, { heroSkin, T, button });
     foot(button(T('toBoard'), 'secondary', dismiss), button(T('toMainMenu'), 'primary', leaveTable));
   }
 
@@ -1053,7 +1212,11 @@
     const item = (name, fn) => list.append(button(name, 'secondary', () => { dismiss(); fn(); }));
     if (!state.finished && !state.acted && myTurn()) {
       if (!h.scroll && h.pos === p.home && p.scrolls) item('📜 ' + T('actEquipScroll'), () => { game.equipScroll(state, heroIndex); save(); render(); syncOnline(null); });
-      if (h.delay) item(h.scroll ? '📜 ' + T('actUseScroll') : '⏳ ' + T('rest'), () => { game.rest(state, heroIndex); mode = 'move'; save(); render(); syncOnline(null); });
+      if (h.delay) item(h.scroll ? '📜 ' + T('actUseScroll') : '⏳ ' + T('rest'), () => {
+        const usedScroll = !!h.scroll;
+        if (game.rest(state, heroIndex) && usedScroll) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'scrolls');
+        mode = 'move'; save(); render(); syncOnline(null);
+      });
       if (game.shots(state, heroIndex).length) item('🏹 ' + T('actShoot'), () => { mode = 'shoot'; render(); });
       if (h.cargo && !h.delay) item('📦 ' + T('actDrop'), () => { game.drop(state, heroIndex); mode = 'move'; save(); render(); syncOnline(null); });
       if (!h.delay && game.lootOptions(h, state.tiles[h.pos]).length) item('💎 ' + T('actTake'), () => chooseLoot(heroIndex));
@@ -1132,6 +1295,7 @@
 
     let hint = state.lastEvent;
     if (state.finished) hint = T('hintFinished');
+    else if (window.MutalesyeBot?.isCurrentTurnBot?.(state)) hint = window.MutalesyeBot.t('thinking', { name: p.name });
     else if (!myTurn()) hint = window.MutalesyeOnline.t('waitingTurn', { name: p.name }) + (state.lastEvent ? ' · ' + state.lastEvent : '');
     else if (mode === 'inspect') hint = T('hintInspect');
     else if (mode === 'shoot') hint = T('hintShoot');
@@ -1146,14 +1310,33 @@
     else if (mode !== 'move') action(T('normalMove'), 'secondary', () => { mode = 'move'; render(); });
     else if (state.pickupHero != null) action(T('chooseLoot'), 'primary', () => chooseLoot(state.pickupHero));
     else if (state.acted) action(T('nextPlayer'), 'primary', endTurn);
-    else if (h.delay) action(h.scroll ? T('useScroll') : T('rest'), 'primary', () => { game.rest(state, heroIndex); mode = 'move'; save(); render(); syncOnline(null); });
+    else if (h.delay) action(h.scroll ? T('useScroll') : T('rest'), 'primary', () => {
+      const usedScroll = !!h.scroll;
+      if (game.rest(state, heroIndex) && usedScroll) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'scrolls');
+      mode = 'move'; save(); render(); syncOnline(null);
+    });
     else action(T('inspect'), 'secondary', () => { mode = 'inspect'; render(); });
     if (h.cargo && !state.finished && myTurn()) action(T('showCamp'), 'secondary locate-camp', () => board.panToCell(toGrid(state.tiles[p.home])));
     drawBoard();
+    window.MutalesyeHud?.sync?.(state, heroIndex, g => board?.panToCell?.(g, true));
+    scheduleBotTurn();
   }
+
+  function refreshBotSelectI18n() {
+    const lbl = $('botModeLabel');
+    const sel = $('botMode');
+    if (!lbl || !sel || !window.MutalesyeBot) return;
+    if (lbl.firstChild && lbl.firstChild.nodeType === 3) lbl.firstChild.nodeValue = window.MutalesyeBot.t('label');
+    const opts = sel.options;
+    if (opts[0]) opts[0].textContent = window.MutalesyeBot.t('off');
+    if (opts[1]) opts[1].textContent = window.MutalesyeBot.t('calm');
+    if (opts[2]) opts[2].textContent = window.MutalesyeBot.t('tactician');
+  }
+  refreshBotSelectI18n();
 
   // Live re-render everything when user switches language
   window.addEventListener('mutalesye:langchange', () => {
+    refreshBotSelectI18n();
     for (let i = 0; i < 8; i++) {
       if (!customNames[i]) names[i] = T('squadN', { n: i + 1 });
     }
@@ -1204,11 +1387,31 @@
         board.arrival(fx.step.to, fx.step.arrival || 'trail');
         window.ForestAudio?.step(!!fx.step.isFlight);
       }
-      if (fx?.shoot) window.ForestAudio?.shoot();
+      if (fx?.shoot) {
+        window.ForestAudio?.shoot();
+        if (typeof fx.shoot === 'object' && fx.shoot.from != null && fx.shoot.to != null) {
+          board?.shootArrow?.(fx.shoot.from, fx.shoot.to);
+        }
+      }
       if (fx?.cardKind) window.ForestAudio?.card(fx.cardKind, !!fx.avoided);
       if (fx?.delivered) {
         window.ForestAudio?.deliver();
         showTvBanner('🏕️', T('deliveredTitle'), state.lastEvent, 'good');
+      }
+      if (fx && (fx.cardTitle || fx.step || fx.shoot || fx.delivered)) {
+        window.MutalesyeHud?.pushLog?.({
+          actor: fx.actorName || state.players[prevActive]?.name || '',
+          color: fx.actorColor || state.players[prevActive]?.color || '#ffe394',
+          text: (fx.cardTitle ? fx.cardTitle + ' — ' : '') + (fx.eventText || state.lastEvent),
+          grid: fx.focusGrid ?? -1
+        });
+        window.MutalesyeHud?.showReplayToast?.({
+          actor: fx.actorName || state.players[prevActive]?.name || '',
+          title: fx.cardTitle || (fx.delivered ? T('deliveredTitle') : (fx.shoot ? '🏹 ' + T('actShoot') : '')),
+          text: fx.eventText || state.lastEvent,
+          image: fx.cardImage || '',
+          grid: fx.focusGrid ?? -1
+        });
       }
       render();
       if (fx?.skills?.length) triggerSkillMagic(fx.skills, fx.heroGrid ?? -1);
@@ -1216,13 +1419,14 @@
         showWinners();
         return;
       }
+      if (fx?.focusGrid != null && fx.focusGrid >= 0) {
+        board?.panToCell(fx.focusGrid, true);
+      }
       const mySeat = window.MutalesyeOnline.getMySeat();
       if (prevActive !== state.active && state.active === mySeat) {
         window.ForestAudio?.ui('ok');
         window.MutalesyeOnline.showToast(window.MutalesyeOnline.t('yourTurnToast'), 'ok');
-        board?.focusHero(true);
-      } else if (fx?.focusGrid != null && fx.focusGrid >= 0) {
-        board?.panToCell(fx.focusGrid, true);
+        setTimeout(() => board?.focusHero(true), fx?.focusGrid != null ? 1400 : 120);
       }
     },
     getLocalState: () => ({ state, heroIndex, partyName }),
