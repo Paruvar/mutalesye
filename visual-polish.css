@@ -291,6 +291,163 @@ dialog .dialog-body .x:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
 }
 
+/* 11. Modernized Party Menu (4 Compact Glassmorphic Blocks) */
+dialog.party-menu-dlg {
+  width: min(640px, 94vw) !important;
+  max-width: 94vw !important;
+}
+dialog.party-menu-dlg .dialog-banner {
+  min-height: 112px !important;
+  padding: 14px 18px !important;
+}
+.pm-layout {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0 4px;
+}
+.pm-card {
+  display: grid;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.065), rgba(10, 26, 23, 0.54));
+  border: 1px solid rgba(255, 236, 184, 0.19);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+.pm-card-head {
+  font: 700 0.72rem/1.15 system-ui, sans-serif;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #e4ca8a;
+  padding: 0 2px;
+}
+.pm-online-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  text-align: center !important;
+  justify-content: center !important;
+  font-weight: 750 !important;
+  background: linear-gradient(135deg, rgba(84, 214, 168, 0.26) 0%, rgba(255, 224, 138, 0.24) 100%) !important;
+  border: 1.5px solid rgba(154, 240, 206, 0.62) !important;
+  color: #f4fff9 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 22px rgba(0, 0, 0, 0.30);
+}
+.pm-online-cta:hover {
+  filter: brightness(1.08);
+  border-color: #ffe394 !important;
+}
+.pm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pm-grid-2 > button,
+.pm-grid-2 > a {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px !important;
+  border-radius: 11px !important;
+  font-size: 0.87rem !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: left !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 0 !important;
+}
+.pm-chip {
+  background: rgba(14, 34, 30, 0.68) !important;
+  border: 1px solid rgba(255, 236, 184, 0.22) !important;
+  color: #dbece2 !important;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms ease;
+}
+.pm-chip:hover {
+  border-color: rgba(255, 224, 138, 0.50) !important;
+  background: rgba(24, 54, 46, 0.82) !important;
+}
+.pm-chip.is-on {
+  background: linear-gradient(135deg, rgba(64, 168, 128, 0.28), rgba(245, 206, 114, 0.16)) !important;
+  border-color: rgba(134, 234, 190, 0.56) !important;
+  color: #f3fff8 !important;
+}
+.pm-audio-sliders {
+  display: grid;
+  gap: 7px;
+  padding: 8px 10px 4px;
+  border-radius: 10px;
+  background: rgba(6, 18, 16, 0.42);
+  border: 1px solid rgba(255, 232, 174, 0.12);
+  transition: opacity 180ms ease;
+}
+.pm-audio-sliders.is-muted {
+  opacity: 0.42;
+}
+.pm-slider-row {
+  display: grid;
+  grid-template-columns: 106px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: #e4efe6;
+  margin: 0;
+}
+.pm-slider-val {
+  text-align: right;
+  font-size: 0.76rem;
+  color: #f5d88b;
+  font-weight: 700;
+}
+.pm-slider-row input[type="range"] {
+  accent-color: #f5c962;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.pm-util-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 8px;
+}
+.pm-seed-btn {
+  min-height: 38px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 0.79rem !important;
+  color: #c2dad0 !important;
+  background: rgba(8, 20, 18, 0.58) !important;
+  border: 1px dashed rgba(255, 232, 174, 0.24) !important;
+  text-align: left !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-exit-btn {
+  min-height: 38px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 0.82rem !important;
+  color: #ffdfd0 !important;
+  background: rgba(110, 42, 34, 0.30) !important;
+  border: 1px solid rgba(255, 166, 134, 0.34) !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+.pm-exit-btn:hover {
+  background: rgba(145, 50, 40, 0.48) !important;
+  border-color: rgba(255, 180, 152, 0.58) !important;
+}
+@media (max-width: 440px) {
+  .pm-card { padding: 9px 10px; gap: 7px; }
+  .pm-grid-2 > button, .pm-grid-2 > a { font-size: 0.81rem !important; padding: 8px 9px !important; min-height: 40px; }
+  .pm-slider-row { grid-template-columns: 92px 1fr 34px; font-size: 0.79rem; }
+  .pm-util-row { grid-template-columns: 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog[open],
   dialog.discovery[open],

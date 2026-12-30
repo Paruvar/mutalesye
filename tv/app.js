@@ -266,7 +266,7 @@
   function openDialog(label) {
     hideSkillTip();
     body.replaceChildren();
-    dialog.classList.remove('discovery', 'has-banner');
+    dialog.classList.remove('discovery', 'has-banner', 'party-menu-dlg');
     dialog.setAttribute('aria-label', label);
     if (!dialog.open) dialog.showModal();
   }
@@ -584,65 +584,86 @@
 
   $('mapMenu').onclick = () => {
     openDialog(T('partyMenuTitle'));
-    dialog.classList.add('has-banner');
+    dialog.classList.add('has-banner', 'party-menu-dlg');
     const openCount = state.tiles.filter(t => t.camp === null && t.revealed).length;
     body.append(dialogBanner(
       T('roundN', { n: state.round }),
       T('partyMenuTitle'),
       T('partyMenuMeta', { name: partyName, round: state.round, open: openCount, total: state.size })
     ));
-    const list = el('div', 'map-menu-list');
-    const audioLabel = () => T('audioToggle', { state: window.ForestAudio?.isEnabled() ? T('on') : T('off') });
-    const audioBtn = button('🎵 ' + audioLabel(), 'secondary', () => {
-      window.ForestAudio?.toggle();
-      audioBtn.textContent = '🎵 ' + audioLabel();
+
+    const curLang = window.MutalesyeI18n?.lang || 'ru';
+    const secTitles = {
+      ru: { play: 'Партия и онлайн', look: 'Атмосфера и экран', sound: 'Звук и озвучка', docs: 'Справка и выход' },
+      en: { play: 'Match & Online', look: 'Atmosphere & Display', sound: 'Audio & Voice', docs: 'Rules & Utility' },
+      es: { play: 'Partida y Online', look: 'Atmósfera y Pantalla', sound: 'Sonido y Voz', docs: 'Reglas y Salida' },
+      de: { play: 'Partie & Online', look: 'Stimmung & Anzeige', sound: 'Ton & Sprache', docs: 'Regeln & Menü' },
+      fr: { play: 'Partie & En ligne', look: 'Ambiance & Écran', sound: 'Audio & Voix', docs: 'Règles & Sortie' },
+      pt: { play: 'Partida e Online', look: 'Atmosfera e Tela', sound: 'Som e Voz', docs: 'Regras e Saída' },
+      zh: { play: '对局与联机', look: '光影与画面', sound: '声音与播报', docs: '规则与退出' },
+      ja: { play: '対局とオンライン', look: '演出と表示', sound: 'サウンドと音声', docs: 'ルールと終了' }
+    }[curLang] || { play: 'Партия и онлайн', look: 'Атмосфера и экран', sound: 'Звук и озвучка', docs: 'Справка и выход' };
+
+    const layout = el('div', 'pm-layout');
+    const makeCard = (heading) => {
+      const card = el('section', 'pm-card');
+      card.append(el('div', 'pm-card-head', heading));
+      return card;
+    };
+
+    // ===== BLOCK 1: MATCH & QUICK ACTIONS (Online CTA + 2x2 Grid) =====
+    const playCard = makeCard(secTitles.play);
+    if (window.MutalesyeOnline?.isActive()) {
+      const olBtn = button('🌐 ' + window.MutalesyeOnline.t('roomStatusTitle', { code: window.MutalesyeOnline.getRoomCode() }), 'secondary pm-online-cta', () => {
+        dismiss();
+        window.MutalesyeOnline.openModal();
+      });
+      playCard.append(olBtn);
+    } else if (window.MutalesyeOnline?.hostSavedMatch && state && state.players.length >= 2) {
+      const olBtn = button(window.MutalesyeOnline.t('resumeOnlineMenu'), 'secondary pm-online-cta', () => {
+        dismiss();
+        window.MutalesyeOnline.hostSavedMatch({ state, heroIndex, partyName }, 0);
+      });
+      playCard.append(olBtn);
+    }
+    const quickGrid = el('div', 'pm-grid-2');
+    const saveBtn = button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint);
+    const savesBtn = button('📂 ' + T('mySaves'), 'secondary pm-chip', () => showLibrary());
+    const diceBtn = button('🎲 ' + T('diceBtn'), 'secondary pm-chip', () => {
+      dismiss();
+      window.MutalesyeDice3D?.openModal();
     });
-    const voiceLabels = {
-      ru: '🗣️ Озвучка карточек', en: '🗣️ Card Voiceover', es: '🗣️ Voz de cartas',
-      de: '🗣️ Kartensprache', fr: '🗣️ Voix des cartes', pt: '🗣️ Narração de cartas',
-      zh: '🗣️ 卡牌语音播报', ja: '🗣️ カード音声解説'
-    };
-    const voiceLabel = () => {
-      const base = voiceLabels[window.MutalesyeI18n?.lang] || voiceLabels.ru;
-      return `${base}: ${window.ForestAudio?.isCardVoiceEnabled?.() ? T('on') : T('off')}`;
-    };
-    const voiceBtn = button(voiceLabel(), 'secondary', () => {
-      window.ForestAudio?.toggleCardVoice?.();
-      voiceBtn.textContent = voiceLabel();
-    });
-    const tvScaleLabels = {
-      ru: '📺 Крупный режим ТВ', en: '📺 Large TV Mode', es: '📺 Modo TV grande',
-      de: '📺 Großer TV-Modus', fr: '📺 Mode Grand Écran TV', pt: '📺 Modo TV Grande',
-      zh: '📺 电视大字模式', ja: '📺 テレビ大画面モード'
-    };
-    const tvScaleLabel = () => {
-      const base = tvScaleLabels[window.MutalesyeI18n?.lang] || tvScaleLabels.ru;
-      return `${base}: ${window.MutalesyeTVScale?.isEnabled?.() ? T('on') : T('off')}`;
-    };
-    const tvScaleBtn = button(tvScaleLabel(), 'secondary', () => {
-      window.MutalesyeTVScale?.toggle?.();
-      tvScaleBtn.textContent = tvScaleLabel();
-    });
+    const skinsBtn = window.MutalesyeSkins ? button('✨ ' + window.MutalesyeSkins.t('title'), 'secondary pm-chip', () => {
+      dismiss();
+      window.MutalesyeSkins.openModal();
+    }) : null;
+    quickGrid.append(saveBtn, savesBtn, ...(skinsBtn ? [skinsBtn] : []), diceBtn);
+    playCard.append(quickGrid);
+
+    // ===== BLOCK 2: ATMOSPHERE & DISPLAY (Compact Interactive Chips 2x2) =====
+    const lookCard = makeCard(secTitles.look);
+    const lookGrid = el('div', 'pm-grid-2');
     const atmosLabels = {
-      ru: { title: 'Освещение', auto: 'Авто (День/Ночь)', day: 'День', sunset: 'Закат', night: 'Лунная ночь' },
-      en: { title: 'Atmosphere', auto: 'Auto (Day/Night)', day: 'Day', sunset: 'Sunset', night: 'Moonlit Night' },
-      es: { title: 'Atmósfera', auto: 'Auto (Día/Noche)', day: 'Día', sunset: 'Atardecer', night: 'Noche lunar' },
-      de: { title: 'Stimmung', auto: 'Auto (Tag/Nacht)', day: 'Tag', sunset: 'Abendrot', night: 'Mondnacht' },
-      fr: { title: 'Ambiance', auto: 'Auto (Jour/Nuit)', day: 'Jour', sunset: 'Crépuscule', night: 'Nuit lunaire' },
-      pt: { title: 'Atmosfera', auto: 'Auto (Dia/Noite)', day: 'Dia', sunset: 'Pôr do sol', night: 'Noite lunar' },
-      zh: { title: '昼夜光影', auto: '自动（昼夜）', day: '白昼', sunset: '黄昏', night: '月夜萤火' },
-      ja: { title: '時間帯と光', auto: '自動（昼夜）', day: '昼', sunset: '夕暮れ', night: '月夜と蛍' }
+      ru: { title: 'Освещение', auto: 'Авто', day: 'День', sunset: 'Закат', night: 'Ночь' },
+      en: { title: 'Atmosphere', auto: 'Auto', day: 'Day', sunset: 'Sunset', night: 'Night' },
+      es: { title: 'Atmósfera', auto: 'Auto', day: 'Día', sunset: 'Atardecer', night: 'Noche' },
+      de: { title: 'Stimmung', auto: 'Auto', day: 'Tag', sunset: 'Abend', night: 'Nacht' },
+      fr: { title: 'Ambiance', auto: 'Auto', day: 'Jour', sunset: 'Soir', night: 'Nuit' },
+      pt: { title: 'Atmosfera', auto: 'Auto', day: 'Dia', sunset: 'Tarde', night: 'Noite' },
+      zh: { title: '光影', auto: '自动', day: '白昼', sunset: '黄昏', night: '月夜' },
+      ja: { title: '光影', auto: '自動', day: '昼', sunset: '夕暮れ', night: '月夜' }
     };
     const atmosIcon = m => (m === 'night' ? '🌙' : m === 'sunset' ? '🌅' : m === 'day' ? '☀️' : '🌗');
     const atmosLabel = () => {
       const m = board?.getAtmosphereMode?.() || 'auto';
-      const dict = atmosLabels[window.MutalesyeI18n?.lang] || atmosLabels.ru;
+      const dict = atmosLabels[curLang] || atmosLabels.ru;
       return `${atmosIcon(m)} ${dict.title}: ${dict[m] || dict.auto}`;
     };
-    const atmosBtn = button(atmosLabel(), 'secondary', () => {
+    const atmosBtn = button(atmosLabel(), 'secondary pm-chip is-on', () => {
       board?.cycleAtmosphereMode?.();
       atmosBtn.textContent = atmosLabel();
     });
+
     const seasonLabels = {
       ru: { title: 'Сезон', summer: '🌲 Лето', winter: '❄️ Зима' },
       en: { title: 'Season', summer: '🌲 Summer', winter: '❄️ Winter' },
@@ -650,22 +671,80 @@
       de: { title: 'Jahreszeit', summer: '🌲 Sommer', winter: '❄️ Winter' },
       fr: { title: 'Saison', summer: '🌲 Été', winter: '❄️ Hiver' },
       pt: { title: 'Estação', summer: '🌲 Verão', winter: '❄️ Inverno' },
-      zh: { title: '季节', summer: '🌲 夏日森林', winter: '❄️ 冰雪冬季' },
-      ja: { title: '季節', summer: '🌲 夏の森', winter: '❄️ 冬の森' }
+      zh: { title: '季节', summer: '🌲 夏日', winter: '❄️ 冰雪' },
+      ja: { title: '季節', summer: '🌲 夏', winter: '❄️ 冬' }
     };
     const seasonLabel = () => {
       const s = board?.getSeason?.() || 'summer';
-      const dict = seasonLabels[window.MutalesyeI18n?.lang] || seasonLabels.ru;
+      const dict = seasonLabels[curLang] || seasonLabels.ru;
       return `${dict.title}: ${dict[s] || dict.summer}`;
     };
-    const seasonBtn = button(seasonLabel(), 'secondary', () => {
+    const seasonBtn = button(seasonLabel(), 'secondary pm-chip', () => {
       board?.toggleSeason?.();
       seasonBtn.textContent = seasonLabel();
+      seasonBtn.classList.toggle('is-on', (board?.getSeason?.() || 'summer') === 'winter');
+    });
+    seasonBtn.classList.toggle('is-on', (board?.getSeason?.() || 'summer') === 'winter');
+
+    const tvScaleLabels = {
+      ru: '📺 Крупный режим ТВ', en: '📺 Large TV Mode', es: '📺 Modo TV grande',
+      de: '📺 Großer TV-Modus', fr: '📺 Mode TV grand', pt: '📺 Modo TV Grande',
+      zh: '📺 电视大字模式', ja: '📺 テレビ大画面'
+    };
+    const tvScaleLabel = () => {
+      const base = tvScaleLabels[curLang] || tvScaleLabels.ru;
+      return `${base}: ${window.MutalesyeTVScale?.isEnabled?.() ? T('on') : T('off')}`;
+    };
+    const tvScaleBtn = button(tvScaleLabel(), 'secondary pm-chip', () => {
+      window.MutalesyeTVScale?.toggle?.();
+      tvScaleBtn.textContent = tvScaleLabel();
+      tvScaleBtn.classList.toggle('is-on', !!window.MutalesyeTVScale?.isEnabled?.());
+    });
+    tvScaleBtn.classList.toggle('is-on', !!window.MutalesyeTVScale?.isEnabled?.());
+
+    lookGrid.append(atmosBtn, seasonBtn, tvScaleBtn);
+    if (document.fullscreenEnabled) {
+      const fsBtn = button((document.fullscreenElement ? '⛶ ' + T('exitFullScreen') : '⛶ ' + T('fullScreen')), 'secondary pm-chip', () => {
+        dismiss();
+        fullScreen();
+      });
+      fsBtn.classList.toggle('is-on', !!document.fullscreenElement);
+      lookGrid.append(fsBtn);
+    }
+    lookCard.append(lookGrid);
+
+    // ===== BLOCK 3: AUDIO & VOICEOVER (2 Toggles + 3 Compact Sliders) =====
+    const soundCard = makeCard(secTitles.sound);
+    const soundGrid = el('div', 'pm-grid-2');
+    const volBox = el('div', 'pm-audio-sliders');
+
+    const audioLabel = () => T('audioToggle', { state: window.ForestAudio?.isEnabled() ? T('on') : T('off') });
+    const syncAudioUi = () => {
+      const on = !!window.ForestAudio?.isEnabled?.();
+      audioBtn.textContent = (on ? '🔊 ' : '🔇 ') + audioLabel();
+      audioBtn.classList.toggle('is-on', on);
+      volBox.classList.toggle('is-muted', !on);
+    };
+    const audioBtn = button('', 'secondary pm-chip', () => {
+      window.ForestAudio?.toggle();
+      syncAudioUi();
     });
 
-    // Separate volume sliders (Music / Nature / Effects)
-    const volBox = el('div', 'audio-sliders-box');
-    volBox.style.cssText = 'display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,232,174,0.18);';
+    const voiceLabels = {
+      ru: '🗣️ Озвучка карточек', en: '🗣️ Card Voiceover', es: '🗣️ Voz de cartas',
+      de: '🗣️ Kartensprache', fr: '🗣️ Voix des cartes', pt: '🗣️ Narração',
+      zh: '🗣️ 卡牌语音', ja: '🗣️ カード音声'
+    };
+    const voiceLabel = () => `${voiceLabels[curLang] || voiceLabels.ru}: ${window.ForestAudio?.isCardVoiceEnabled?.() ? T('on') : T('off')}`;
+    const voiceBtn = button(voiceLabel(), 'secondary pm-chip', () => {
+      window.ForestAudio?.toggleCardVoice?.();
+      voiceBtn.textContent = voiceLabel();
+      voiceBtn.classList.toggle('is-on', !!window.ForestAudio?.isCardVoiceEnabled?.());
+    });
+    voiceBtn.classList.toggle('is-on', !!window.ForestAudio?.isCardVoiceEnabled?.());
+    syncAudioUi();
+    soundGrid.append(audioBtn, voiceBtn);
+
     const volNames = {
       ru: ['🎵 Музыка', '🌿 Природа', '✨ Эффекты'],
       en: ['🎵 Music', '🌿 Nature', '✨ Effects'],
@@ -676,16 +755,13 @@
       zh: ['🎵 音乐', '🌿 自然声', '✨ 音效'],
       ja: ['🎵 音楽', '🌿 自然音', '✨ 効果音']
     };
-    const vLbls = volNames[window.MutalesyeI18n?.lang] || volNames.ru;
+    const vLbls = volNames[curLang] || volNames.ru;
     const curVols = window.ForestAudio?.getVolumes?.() || { music: 0.72, nature: 0.65, sfx: 0.85 };
     [['music', vLbls[0]], ['nature', vLbls[1]], ['sfx', vLbls[2]]].forEach(([ch, lbl]) => {
-      const row = el('label');
-      row.style.cssText = 'display:grid;grid-template-columns:112px 1fr 38px;align-items:center;gap:8px;font-size:0.86rem;color:#e8f0e4;margin:0;';
-      const valSpan = el('span', '', Math.round((curVols[ch] ?? 0.7) * 100) + '%');
-      valSpan.style.cssText = 'text-align:right;font-size:0.78rem;color:#f5d88b;font-weight:700;';
+      const row = el('label', 'pm-slider-row');
+      const valSpan = el('span', 'pm-slider-val', Math.round((curVols[ch] ?? 0.7) * 100) + '%');
       const inp = document.createElement('input');
       inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.value = String(Math.round((curVols[ch] ?? 0.7) * 100));
-      inp.style.cssText = 'accent-color:#f5c962;width:100%;margin:0;cursor:pointer;';
       inp.oninput = () => {
         const v = Number(inp.value) / 100;
         window.ForestAudio?.setVolume?.(ch, v);
@@ -694,52 +770,30 @@
       row.append(el('span', '', lbl), inp, valSpan);
       volBox.append(row);
     });
+    soundCard.append(soundGrid, volBox);
 
-    // Forest Seed copy button (clearly labelled so players don't confuse it with an online room code)
-    const seedPrefix = (window.MutalesyeI18n?.lang === 'ru') ? '🌱 Зерно карты (раскладка): ' : '🌱 Map Seed (layout): ';
-    const seedBtn = button(seedPrefix + state.seed, 'secondary', async () => {
+    // ===== BLOCK 4: RULES, SEED & EXIT =====
+    const docsCard = makeCard(secTitles.docs);
+    const docsGrid = el('div', 'pm-grid-2');
+    docsGrid.append(
+      bookLink('📖 ' + T('rulesAndControls'), 'start', 'secondary pm-chip book-link'),
+      bookLink('▦ ' + T('cardCatalog'), 'cards', 'secondary pm-chip book-link')
+    );
+    const utilRow = el('div', 'pm-util-row');
+    const seedPrefix = (curLang === 'ru') ? '🌱 Зерно карты: ' : '🌱 Map Seed: ';
+    const seedBtn = button(seedPrefix + state.seed, 'secondary pm-seed-btn', async () => {
       try { await navigator.clipboard.writeText(state.seed); } catch {}
       seedBtn.textContent = '✅ ' + state.seed;
       setTimeout(() => { seedBtn.textContent = seedPrefix + state.seed; }, 1800);
     });
-    const diceBtn = button('🎲 ' + T('diceBtn'), 'secondary', () => {
-      dismiss();
-      window.MutalesyeDice3D?.openModal();
-    });
-    const skinsBtn = window.MutalesyeSkins ? button('✨ ' + window.MutalesyeSkins.t('title'), 'secondary', () => {
-      dismiss();
-      window.MutalesyeSkins.openModal();
-    }) : null;
-    if (window.MutalesyeOnline?.isActive()) {
-      list.append(button('🌐 ' + window.MutalesyeOnline.t('roomStatusTitle', { code: window.MutalesyeOnline.getRoomCode() }), 'primary', () => {
-        dismiss();
-        window.MutalesyeOnline.openModal();
-      }));
-    } else if (window.MutalesyeOnline?.hostSavedMatch && state && state.players.length >= 2) {
-      list.append(button(window.MutalesyeOnline.t('resumeOnlineMenu'), 'primary', () => {
-        dismiss();
-        window.MutalesyeOnline.hostSavedMatch({ state, heroIndex, partyName }, 0);
-      }));
-    }
-    list.append(
-      button('💾 ' + T('saveMoveTitle'), 'primary', checkpoint),
-      audioBtn,
-      voiceBtn,
-      volBox,
-      tvScaleBtn,
-      atmosBtn,
-      seasonBtn,
-      seedBtn,
-      ...(skinsBtn ? [skinsBtn] : []),
-      diceBtn,
-      button('📂 ' + T('mySaves'), 'secondary', () => showLibrary()),
-      bookLink('📖 ' + T('rulesAndControls'), 'start', 'secondary book-link'),
-      bookLink('▦ ' + T('cardCatalog'), 'cards', 'secondary book-link')
-    );
-    if (document.fullscreenEnabled) list.append(button(document.fullscreenElement ? T('exitFullScreen') : T('fullScreen'), 'secondary', () => { dismiss(); fullScreen(); }));
-    list.append(button('🏠 ' + T('toMainMenu'), 'secondary', leaveTable));
-    body.append(list);
+    const exitBtn = button('🏠 ' + T('toMainMenu'), 'secondary pm-exit-btn', leaveTable);
+    utilRow.append(seedBtn, exitBtn);
+    docsCard.append(docsGrid, utilRow);
+
+    layout.append(playCard, lookCard, soundCard, docsCard);
+    body.append(layout);
     foot(button(T('backToForest'), 'primary', dismiss));
+    requestAnimationFrame(() => { dialog.scrollTop = 0; });
   };
 
   $('scoreBtn').onclick = () => {

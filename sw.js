@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.3.9 — QA 100-check fixes: Range-safe SW + promo anti-dupe + scanner UX) */
-const CACHE_NAME = 'mutalesye-v1.3.9';
+/* Mutalesye Offline PWA Service Worker (v1.4.0 — Modernized 4-Block Party Menu) */
+const CACHE_NAME = 'mutalesye-v1.4.0';
 const CORE_ASSETS = [
   './',
   './index.html',
