@@ -1,17 +1,15 @@
 /* ============================================================================
-   Mutalesye Online Multiplayer (Host-Authoritative WebRTC via PeerJS, 2–8 Players)
-   Zero-backend static hosting support (GitHub Pages, PC, Mac, iOS, Android, TV)
+   Mutalesye Online Multiplayer v2 (Host-Authoritative Cloud WSS Relay, 2–8 Players)
+   Works 100% across 4G/5G CGNAT, Wi-Fi, VPN, iOS Safari, Android, Mac, PC & TV
+   (Zero STUN/TURN failures, automatic background-tab wake & broker failover)
    ============================================================================ */
 (() => {
   'use strict';
 
-  const PEER_PREFIX = 'mutalesye-v1-room-';
   const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const ICE_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
+  const BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
   ];
 
   const I18N = {
@@ -39,10 +37,13 @@
       needTwo: 'Ждём хотя бы ещё 1 игрока по ссылке или коду…',
       waitingHost: '⏳ Подключено! Ждём, пока хост начнёт партию…',
       connecting: '🔄 Подключаемся к серверу комнат…',
+      searchingHost: '🔄 Ищем комнату {code}…',
+      hostSleeping: '⏳ Ждём ответа от хоста ({code})… Если хост переключился в мессенджер, попросите его вернуться на вкладку игры.',
+      retryNow: '🔄 Попробовать ещё раз',
       roomReady: '🟢 Комната открыта! Отправьте ссылку или код другу.',
-      reconnecting: '🟡 Переподключение к комнате…',
-      disconnected: '🔴 Связь с хостом потеряна.',
-      peerError: 'Не удалось подключиться: {msg}. Проверьте код комнаты или интернет.',
+      reconnecting: '🟡 Восстанавливаем связь с комнатой…',
+      disconnected: '🔴 Связь с сервером потеряна.',
+      peerError: 'Не удалось подключиться: {msg}. Проверьте интернет и попробуйте снова.',
       roomFull: 'Комната уже заполнена.',
       matchInProgress: 'Партия уже идёт — подключаемся к вашему месту…',
       seatHost: 'Хост',
@@ -62,7 +63,7 @@
       playerLeft: '🟡 {name} временно отключился',
       playerBack: '🟢 {name} вернулся в партию',
       roomStatusTitle: 'Онлайн-комната {code}',
-      inviteHint: 'Друг может открыть ссылку на телефоне, Mac или ПК — установка не нужна.'
+      inviteHint: 'Работает через любой Wi-Fi и мобильный 4G/5G на телефоне, Mac и ПК — без установки.'
     },
     en: {
       btnOnline: 'Online',
@@ -88,10 +89,13 @@
       needTwo: 'Waiting for at least 1 more player via link or code…',
       waitingHost: '⏳ Connected! Waiting for host to start the match…',
       connecting: '🔄 Connecting to room server…',
+      searchingHost: '🔄 Looking for room {code}…',
+      hostSleeping: '⏳ Waiting for host ({code}) to respond… Ask the host to keep the game tab open.',
+      retryNow: '🔄 Retry now',
       roomReady: '🟢 Room is live! Share the link or code with a friend.',
       reconnecting: '🟡 Reconnecting to room…',
-      disconnected: '🔴 Lost connection to host.',
-      peerError: 'Connection error: {msg}. Check room code or internet.',
+      disconnected: '🔴 Connection lost.',
+      peerError: 'Connection error: {msg}. Check internet and try again.',
       roomFull: 'This room is full.',
       matchInProgress: 'Match already in progress — restoring your seat…',
       seatHost: 'Host',
@@ -111,56 +115,27 @@
       playerLeft: '🟡 {name} disconnected',
       playerBack: '🟢 {name} reconnected',
       roomStatusTitle: 'Online Room {code}',
-      inviteHint: 'Friends can open the link on phone, Mac, or PC — no install needed.'
+      inviteHint: 'Works over any Wi-Fi or 4G/5G on phone, Mac, or PC — no install needed.'
     },
     es: {
-      btnOnline: 'Online',
-      btnOnlineFull: 'Jugar Online',
-      modalTitle: 'Mutalesye Online',
-      eyebrow: '🌐 2–8 jugadores · Enlace o código',
-      tabHost: '🏠 Crear sala',
-      tabJoin: '🔗 Unirse',
-      yourName: 'Tu nombre',
-      namePlaceholder: 'Ej. Carlos',
-      maxPlayers: 'Jugadores máx.',
-      mapSize: 'Tamaño del bosque',
-      tiles: 'losetas',
-      createBtn: 'Crear sala',
-      roomCodeLabel: 'Código de sala',
-      roomCodePh: 'Ej. K7M4P2',
-      joinBtn: 'Entrar a la sala',
-      copyLink: '📋 Copiar enlace',
-      copied: '✅ ¡Enlace copiado!',
-      shareLink: '📤 Compartir',
-      shareText: '¡Únete a mi partida de Mutalesye! Código: {code}',
-      startMatch: '▶ Empezar partida online',
-      needTwo: 'Esperando al menos 1 jugador más…',
-      waitingHost: '⏳ ¡Conectado! Esperando a que el anfitrión inicie…',
-      connecting: '🔄 Conectando con el servidor…',
-      roomReady: '🟢 ¡Sala abierta! Envía el enlace o código a tu amigo.',
-      reconnecting: '🟡 Reconectando…',
-      disconnected: '🔴 Conexión perdida con el anfitrión.',
-      peerError: 'Error de conexión: {msg}. Revisa el código o tu internet.',
-      roomFull: 'La sala está llena.',
-      matchInProgress: 'Partida en curso — recuperando tu turno…',
-      seatHost: 'Anfitrión',
-      seatYou: 'Tú',
-      seatOnline: 'En línea',
-      seatOffline: 'Desconectado',
-      seatEmpty: 'Sitio libre…',
-      leaveRoom: 'Salir de la sala',
-      continueLocal: 'Seguir en local',
-      close: 'Cerrar',
-      pillOnline: 'Online',
-      yourTurnToast: '✨ ¡Tu turno!',
-      waitingTurn: '⏳ Turno de {name}…',
-      waitingTurnSub: 'Explora el mapa mientras esperas tu turno.',
-      notYourTurn: 'Es el turno de {name}. ¡Espera tu turno!',
-      playerJoined: '🟢 {name} se unió a la sala',
-      playerLeft: '🟡 {name} se desconectó',
-      playerBack: '🟢 {name} volvió a conectarse',
-      roomStatusTitle: 'Sala online {code}',
-      inviteHint: 'Tus amigos pueden abrir el enlace en móvil, Mac o PC sin instalar nada.'
+      btnOnline: 'Online', btnOnlineFull: 'Jugar Online', modalTitle: 'Mutalesye Online',
+      eyebrow: '🌐 2–8 jugadores · Enlace o código', tabHost: '🏠 Crear sala', tabJoin: '🔗 Unirse',
+      yourName: 'Tu nombre', namePlaceholder: 'Ej. Carlos', maxPlayers: 'Jugadores máx.', mapSize: 'Tamaño del bosque', tiles: 'losetas',
+      createBtn: 'Crear sala', roomCodeLabel: 'Código de sala', roomCodePh: 'Ej. K7M4P2', joinBtn: 'Entrar a la sala',
+      copyLink: '📋 Copiar enlace', copied: '✅ ¡Enlace copiado!', shareLink: '📤 Compartir',
+      shareText: '¡Únete a mi partida de Mutalesye! Código: {code}', startMatch: '▶ Empezar partida online',
+      needTwo: 'Esperando al menos 1 jugador más…', waitingHost: '⏳ ¡Conectado! Esperando a que el anfitrión inicie…',
+      connecting: '🔄 Conectando con el servidor…', searchingHost: '🔄 Buscando sala {code}…',
+      hostSleeping: '⏳ Esperando al anfitrión ({code})… Pídele que vuelva a la pestaña del juego.',
+      retryNow: '🔄 Reintentar', roomReady: '🟢 ¡Sala abierta! Envía el enlace o código a tu amigo.',
+      reconnecting: '🟡 Reconectando…', disconnected: '🔴 Conexión perdida.', peerError: 'Error: {msg}.',
+      roomFull: 'La sala está llena.', matchInProgress: 'Partida en curso — recuperando tu turno…',
+      seatHost: 'Anfitrión', seatYou: 'Tú', seatOnline: 'En línea', seatOffline: 'Desconectado', seatEmpty: 'Sitio libre…',
+      leaveRoom: 'Salir de la sala', continueLocal: 'Seguir en local', close: 'Cerrar', pillOnline: 'Online',
+      yourTurnToast: '✨ ¡Tu turno!', waitingTurn: '⏳ Turno de {name}…',
+      waitingTurnSub: 'Explora el mapa mientras esperas tu turno.', notYourTurn: 'Es el turno de {name}. ¡Espera tu turno!',
+      playerJoined: '🟢 {name} se unió a la sala', playerLeft: '🟡 {name} se desconectó', playerBack: '🟢 {name} volvió a conectarse',
+      roomStatusTitle: 'Sala online {code}', inviteHint: 'Funciona con Wi-Fi o 4G/5G en móvil, Mac y PC sin instalar nada.'
     },
     de: {
       btnOnline: 'Online', btnOnlineFull: 'Online spielen', modalTitle: 'Mutalesye Online',
@@ -169,14 +144,16 @@
       createBtn: 'Raum erstellen', roomCodeLabel: 'Raumcode', roomCodePh: 'z. B. K7M4P2', joinBtn: 'Beitreten',
       copyLink: '📋 Link kopieren', copied: '✅ Kopiert!', shareLink: '📤 Teilen', shareText: 'Spiele Mutalesye online mit mir! Code: {code}',
       startMatch: '▶ Online-Partie starten', needTwo: 'Warte auf mindestens 1 weiteren Spieler…',
-      waitingHost: '⏳ Verbunden! Warte auf den Host…', connecting: '🔄 Verbinde…', roomReady: '🟢 Raum bereit! Teile Link oder Code.',
+      waitingHost: '⏳ Verbunden! Warte auf den Host…', connecting: '🔄 Verbinde…', searchingHost: '🔄 Suche Raum {code}…',
+      hostSleeping: '⏳ Warte auf Host ({code})… Bitte den Host, den Spiel-Tab offen zu lassen.',
+      retryNow: '🔄 Neu verbinden', roomReady: '🟢 Raum bereit! Teile Link oder Code.',
       reconnecting: '🟡 Verbinde erneut…', disconnected: '🔴 Verbindung getrennt.', peerError: 'Fehler: {msg}', roomFull: 'Raum ist voll.',
       matchInProgress: 'Partie läuft bereits…', seatHost: 'Host', seatYou: 'Du', seatOnline: 'Online', seatOffline: 'Offline',
       seatEmpty: 'Freier Platz…', leaveRoom: 'Raum verlassen', continueLocal: 'Lokal weiterspielen', close: 'Schließen',
       pillOnline: 'Online', yourTurnToast: '✨ Du bist dran!', waitingTurn: '⏳ {name} ist am Zug…',
       waitingTurnSub: 'Sieh dir die Karte an, während du wartest.', notYourTurn: '{name} ist gerade am Zug!',
       playerJoined: '🟢 {name} ist beigetreten', playerLeft: '🟡 {name} getrennt', playerBack: '🟢 {name} wieder da',
-      roomStatusTitle: 'Online-Raum {code}', inviteHint: 'Funktioniert auf Handy, Mac und PC direkt im Browser.'
+      roomStatusTitle: 'Online-Raum {code}', inviteHint: 'Funktioniert über WLAN & 4G/5G auf Handy, Mac und PC.'
     },
     fr: {
       btnOnline: 'En ligne', btnOnlineFull: 'Jouer en ligne', modalTitle: 'Mutalesye en ligne',
@@ -185,14 +162,16 @@
       createBtn: 'Créer la salle', roomCodeLabel: 'Code de salle', roomCodePh: 'Ex. K7M4P2', joinBtn: 'Rejoindre',
       copyLink: '📋 Copier le lien', copied: '✅ Lien copié !', shareLink: '📤 Partager', shareText: 'Rejoins ma partie de Mutalesye ! Code : {code}',
       startMatch: '▶ Lancer la partie', needTwo: 'En attente d’au moins 1 autre joueur…',
-      waitingHost: '⏳ Connecté ! En attente de l’hôte…', connecting: '🔄 Connexion…', roomReady: '🟢 Salle prête ! Partagez le lien ou le code.',
+      waitingHost: '⏳ Connecté ! En attente de l’hôte…', connecting: '🔄 Connexion…', searchingHost: '🔄 Recherche de la salle {code}…',
+      hostSleeping: '⏳ En attente de l’hôte ({code})… Demandez-lui de revenir sur l’onglet du jeu.',
+      retryNow: '🔄 Réessayer', roomReady: '🟢 Salle prête ! Partagez le lien ou le code.',
       reconnecting: '🟡 Reconnexion…', disconnected: '🔴 Connexion perdue.', peerError: 'Erreur : {msg}', roomFull: 'Salle complète.',
       matchInProgress: 'Partie en cours…', seatHost: 'Hôte', seatYou: 'Vous', seatOnline: 'En ligne', seatOffline: 'Hors ligne',
       seatEmpty: 'Place libre…', leaveRoom: 'Quitter la salle', continueLocal: 'Continuer en local', close: 'Fermer',
       pillOnline: 'En ligne', yourTurnToast: '✨ À votre tour !', waitingTurn: '⏳ Tour de {name}…',
       waitingTurnSub: 'Explorez la carte en attendant votre tour.', notYourTurn: 'C’est le tour de {name} !',
       playerJoined: '🟢 {name} a rejoint', playerLeft: '🟡 {name} déconnecté', playerBack: '🟢 {name} reconnecté',
-      roomStatusTitle: 'Salle {code}', inviteHint: 'Fonctionne sur téléphone, Mac et PC directement dans le navigateur.'
+      roomStatusTitle: 'Salle {code}', inviteHint: 'Fonctionne en Wi-Fi ou 4G/5G sur mobile, Mac et PC.'
     },
     pt: {
       btnOnline: 'Online', btnOnlineFull: 'Jogar Online', modalTitle: 'Mutalesye Online',
@@ -201,14 +180,16 @@
       createBtn: 'Criar sala', roomCodeLabel: 'Código da sala', roomCodePh: 'Ex. K7M4P2', joinBtn: 'Entrar na sala',
       copyLink: '📋 Copiar link', copied: '✅ Link copiado!', shareLink: '📤 Compartilhar', shareText: 'Jogue Mutalesye online comigo! Código: {code}',
       startMatch: '▶ Iniciar partida online', needTwo: 'Aguardando pelo menos mais 1 jogador…',
-      waitingHost: '⏳ Conectado! Aguardando o anfitrião iniciar…', connecting: '🔄 Conectando…', roomReady: '🟢 Sala pronta! Envie o link ou código.',
+      waitingHost: '⏳ Conectado! Aguardando o anfitrião iniciar…', connecting: '🔄 Conectando…', searchingHost: '🔄 Procurando sala {code}…',
+      hostSleeping: '⏳ Aguardando o anfitrião ({code})… Peça para ele voltar à aba do jogo.',
+      retryNow: '🔄 Tentar de novo', roomReady: '🟢 Sala pronta! Envie o link ou código.',
       reconnecting: '🟡 Reconectando…', disconnected: '🔴 Conexão perdida.', peerError: 'Erro: {msg}', roomFull: 'Sala cheia.',
       matchInProgress: 'Partida em andamento…', seatHost: 'Anfitrião', seatYou: 'Você', seatOnline: 'Online', seatOffline: 'Offline',
       seatEmpty: 'Vaga livre…', leaveRoom: 'Sair da sala', continueLocal: 'Continuar local', close: 'Fechar',
       pillOnline: 'Online', yourTurnToast: '✨ Sua vez!', waitingTurn: '⏳ Vez de {name}…',
       waitingTurnSub: 'Explore o mapa enquanto aguarda sua vez.', notYourTurn: 'É a vez de {name}!',
       playerJoined: '🟢 {name} entrou', playerLeft: '🟡 {name} desconectou', playerBack: '🟢 {name} voltou',
-      roomStatusTitle: 'Sala {code}', inviteHint: 'Funciona no celular, Mac e PC direto no navegador.'
+      roomStatusTitle: 'Sala {code}', inviteHint: 'Funciona no Wi-Fi e 4G/5G no celular, Mac e PC.'
     },
     zh: {
       btnOnline: '联机', btnOnlineFull: '在线联机', modalTitle: '林野奇旅 · 在线联机',
@@ -217,14 +198,16 @@
       createBtn: '创建房间', roomCodeLabel: '房间码', roomCodePh: '例如：K7M4P2', joinBtn: '加入房间',
       copyLink: '📋 复制邀请链接', copied: '✅ 已复制链接！', shareLink: '📤 分享', shareText: '来和我联机玩《林野奇旅》！房间码：{code}',
       startMatch: '▶ 开始联机对局', needTwo: '等待至少 1 位好友加入…',
-      waitingHost: '⏳ 已连接！等待房主开始游戏…', connecting: '🔄 正在连接房间…', roomReady: '🟢 房间已创建！分享链接或房间码给好友。',
-      reconnecting: '🟡 正在重新连接…', disconnected: '🔴 与房主断开连接。', peerError: '连接失败：{msg}', roomFull: '房间已满。',
+      waitingHost: '⏳ 已连接！等待房主开始游戏…', connecting: '🔄 正在连接房间…', searchingHost: '🔄 正在寻找房间 {code}…',
+      hostSleeping: '⏳ 等待房主响应 ({code})… 请房主切回游戏页面。',
+      retryNow: '🔄 重试连接', roomReady: '🟢 房间已创建！分享链接或房间码给好友。',
+      reconnecting: '🟡 正在重新连接…', disconnected: '🔴 连接已断开。', peerError: '连接失败：{msg}', roomFull: '房间已满。',
       matchInProgress: '对局已开始…', seatHost: '房主', seatYou: '你', seatOnline: '在线', seatOffline: '离线',
       seatEmpty: '空位…', leaveRoom: '退出房间', continueLocal: '转为本地继续', close: '关闭',
       pillOnline: '联机中', yourTurnToast: '✨ 轮到你行动了！', waitingTurn: '⏳ 等待 {name} 行动…',
       waitingTurnSub: '等待期间可以自由查看森林地图。', notYourTurn: '当前是 {name} 的回合！',
       playerJoined: '🟢 {name} 加入了房间', playerLeft: '🟡 {name} 暂时掉线', playerBack: '🟢 {name} 已重连',
-      roomStatusTitle: '在线房间 {code}', inviteHint: '好友用手机、Mac 或电脑打开链接即可直接游玩。'
+      roomStatusTitle: '在线房间 {code}', inviteHint: '支持任意 Wi-Fi 和 4G/5G，手机、Mac、电脑打开即玩。'
     },
     ja: {
       btnOnline: 'オンライン', btnOnlineFull: 'オンライン対戦', modalTitle: 'ムタレシエ オンライン',
@@ -233,33 +216,32 @@
       createBtn: 'ルームを作成', roomCodeLabel: 'ルームコード', roomCodePh: '例：K7M4P2', joinBtn: 'ルームに参加',
       copyLink: '📋 招待リンクをコピー', copied: '✅ コピーしました！', shareLink: '📤 共有', shareText: 'ムタレシエをオンラインで遊ぼう！コード：{code}',
       startMatch: '▶ オンライン対局を開始', needTwo: 'あと1人以上の参加を待っています…',
-      waitingHost: '⏳ 接続しました！ホストの開始を待っています…', connecting: '🔄 接続中…', roomReady: '🟢 ルーム作成完了！リンクかコードを共有してください。',
-      reconnecting: '🟡 再接続中…', disconnected: '🔴 ホストとの接続が切れました。', peerError: '接続エラー：{msg}', roomFull: '満員です。',
+      waitingHost: '⏳ 接続しました！ホストの開始を待っています…', connecting: '🔄 接続中…', searchingHost: '🔄 ルーム {code} を検索中…',
+      hostSleeping: '⏳ ホスト({code})の応答待ち… ホストにゲームタブへ戻ってもらってください。',
+      retryNow: '🔄 再接続する', roomReady: '🟢 ルーム作成完了！リンクかコードを共有してください。',
+      reconnecting: '🟡 再接続中…', disconnected: '🔴 接続が切れました。', peerError: '接続エラー：{msg}', roomFull: '満員です。',
       matchInProgress: '対局中です…', seatHost: 'ホスト', seatYou: 'あなた', seatOnline: 'オンライン', seatOffline: 'オフライン',
       seatEmpty: '空き枠…', leaveRoom: '退室する', continueLocal: 'ローカルで続行', close: '閉じる',
       pillOnline: 'オンライン', yourTurnToast: '✨ あなたのターンです！', waitingTurn: '⏳ {name} のターン…',
       waitingTurnSub: '待っている間もマップを見渡せます。', notYourTurn: '今は {name} のターンです！',
       playerJoined: '🟢 {name} が参加しました', playerLeft: '🟡 {name} が切断されました', playerBack: '🟢 {name} が復帰しました',
-      roomStatusTitle: 'ルーム {code}', inviteHint: 'スマホ・Mac・PCのブラウザだけで一緒に遊べます。'
+      roomStatusTitle: 'ルーム {code}', inviteHint: 'Wi-Fiや4G/5Gでスマホ・Mac・PCからすぐ遊べます。'
     }
   };
 
-  function lang() {
-    return (window.MutalesyeI18n?.lang || 'ru');
-  }
+  function lang() { return (window.MutalesyeI18n?.lang || 'ru'); }
   function ot(key, params) {
     const dict = I18N[lang()] || I18N.ru;
     let s = dict[key] || I18N.en[key] || I18N.ru[key] || key;
-    if (params) {
-      s = s.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : '{' + k + '}'));
-    }
+    if (params) s = s.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : '{' + k + '}'));
     return s;
   }
 
   function genCode() {
     let out = '';
     const arr = new Uint8Array(6);
-    (globalThis.crypto?.getRandomValues?.(arr) || arr.forEach((_, i) => { arr[i] = Math.floor(Math.random() * 256); }));
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(arr);
+    else for (let i = 0; i < 6; i++) arr[i] = Math.floor(Math.random() * 256);
     for (let i = 0; i < 6; i++) out += CODE_ALPHABET[arr[i] % CODE_ALPHABET.length];
     return out;
   }
@@ -275,12 +257,12 @@
     try {
       let id = sessionStorage.getItem('mutalesye.online.cid');
       if (!id) {
-        id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+        id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
         sessionStorage.setItem('mutalesye.online.cid', id);
       }
       return id;
     } catch {
-      return 'c-' + Math.random().toString(36).slice(2, 10);
+      return 'c' + Math.random().toString(36).slice(2, 10);
     }
   }
 
@@ -295,37 +277,184 @@
     const base = window.location.origin && window.location.origin !== 'null'
       ? (window.location.origin + window.location.pathname)
       : 'https://paruvar.github.io/mutalesye/';
-    return base.replace(/\/index\.html$/, '/') + '?room=' + encodeURIComponent(code);
+    const suffix = brokerIdx > 0 ? ('&b=' + brokerIdx) : '';
+    return base.replace(/\/index\.html$/, '/') + '?room=' + encodeURIComponent(code) + suffix;
   }
 
-  // Session state
+  // ==================== COMPACT ZERO-DEPENDENCY MQTT 3.1.1 OVER WSS ====================
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  function mqttStr(s) {
+    const b = enc.encode(s);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 255; out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+  function mqttRemLen(n) {
+    const out = [];
+    do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; out.push(d); } while (n > 0);
+    return new Uint8Array(out);
+  }
+  function u8cat(...arrs) {
+    let len = 0; for (const a of arrs) len += a.length;
+    const out = new Uint8Array(len);
+    let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; }
+    return out;
+  }
+  function pktConnect(cid) {
+    const vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 40]); // MQTT 3.1.1, CleanSession, KeepAlive 40s
+    const body = u8cat(vh, mqttStr(cid));
+    return u8cat(new Uint8Array([0x10]), mqttRemLen(body.length), body);
+  }
+  function pktSubscribe(pid, topic) {
+    const body = u8cat(new Uint8Array([(pid >> 8) & 255, pid & 255]), mqttStr(topic), new Uint8Array([0]));
+    return u8cat(new Uint8Array([0x82]), mqttRemLen(body.length), body);
+  }
+  function pktPublish(topic, text) {
+    const body = u8cat(mqttStr(topic), enc.encode(text));
+    return u8cat(new Uint8Array([0x30]), mqttRemLen(body.length), body);
+  }
+  const PKT_PINGREQ = new Uint8Array([0xC0, 0x00]);
+  const PKT_DISCONNECT = new Uint8Array([0xE0, 0x00]);
+
+  class WssRoomClient {
+    constructor(url, subTopic, onReady, onMsg, onDrop) {
+      this.url = url;
+      this.subTopic = subTopic;
+      this.onReady = onReady;
+      this.onMsg = onMsg;
+      this.onDrop = onDrop;
+      this.ws = null;
+      this.ready = false;
+      this.closed = false;
+      this.buf = new Uint8Array(0);
+      this.pingTimer = null;
+      this.connectTimer = null;
+      this.open();
+    }
+    open() {
+      if (this.closed) return;
+      this.connectTimer = setTimeout(() => {
+        if (!this.ready && !this.closed) {
+          this.close(false);
+          this.onDrop('timeout');
+        }
+      }, 6500);
+      try {
+        this.ws = new WebSocket(this.url, ['mqtt']);
+      } catch (e) {
+        clearTimeout(this.connectTimer);
+        this.onDrop(String(e));
+        return;
+      }
+      this.ws.binaryType = 'arraybuffer';
+      this.ws.onopen = () => {
+        if (this.closed) return;
+        const cid = 'mut-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        try { this.ws.send(pktConnect(cid)); } catch {}
+      };
+      this.ws.onmessage = ev => {
+        if (this.closed) return;
+        this.buf = u8cat(this.buf, new Uint8Array(ev.data));
+        while (this.buf.length >= 2) {
+          const type = this.buf[0] >> 4;
+          let mult = 1, rem = 0, pos = 1, okLen = false;
+          while (pos < this.buf.length) {
+            const b = this.buf[pos++];
+            rem += (b & 127) * mult;
+            if ((b & 128) === 0) { okLen = true; break; }
+            mult *= 128;
+            if (pos > 5) break;
+          }
+          if (!okLen || this.buf.length < pos + rem) break;
+          const pkt = this.buf.subarray(pos, pos + rem);
+          this.buf = this.buf.subarray(pos + rem);
+          if (type === 2) { // CONNACK
+            try { this.ws.send(pktSubscribe(1, this.subTopic)); } catch {}
+          } else if (type === 9) { // SUBACK
+            clearTimeout(this.connectTimer);
+            this.ready = true;
+            this.pingTimer = setInterval(() => {
+              if (this.ws && this.ws.readyState === 1) {
+                try { this.ws.send(PKT_PINGREQ); } catch {}
+              }
+            }, 22000);
+            this.onReady();
+          } else if (type === 3) { // PUBLISH
+            const tLen = (pkt[0] << 8) | pkt[1];
+            const payload = dec.decode(pkt.subarray(2 + tLen));
+            try {
+              const obj = JSON.parse(payload);
+              this.onMsg(obj);
+            } catch {}
+          }
+        }
+      };
+      this.ws.onerror = () => {};
+      this.ws.onclose = () => {
+        clearTimeout(this.connectTimer);
+        clearInterval(this.pingTimer);
+        const wasReady = this.ready;
+        this.ready = false;
+        if (!this.closed) this.onDrop(wasReady ? 'closed' : 'failed');
+      };
+    }
+    send(topic, obj) {
+      if (!this.ready || !this.ws || this.ws.readyState !== 1) return false;
+      try {
+        this.ws.send(pktPublish(topic, JSON.stringify(obj)));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    close(sendDisc = true) {
+      this.closed = true;
+      this.ready = false;
+      clearTimeout(this.connectTimer);
+      clearInterval(this.pingTimer);
+      if (this.ws) {
+        try { if (sendDisc && this.ws.readyState === 1) this.ws.send(PKT_DISCONNECT); } catch {}
+        try { this.ws.close(); } catch {}
+        this.ws = null;
+      }
+    }
+  }
+
+  // ==================== SESSION STATE ====================
   const clientId = getClientId();
   let hooks = null;
-  let peer = null;
-  let hostConn = null;          // Guest -> Host DataConnection
-  let guestConns = new Map();   // Host: clientId -> DataConnection
+  let transport = null;
+  let brokerIdx = 0;
   let role = null;              // 'host' | 'guest' | null
   let roomCode = '';
+  let myNick = '';
   let maxPlayers = 4;
   let mapSize = 117;
   let mySeat = -1;
   let matchStarted = false;
   let rev = 0;
   let authoritativeActive = 0;
-  let roster = [];              // [{ seat, clientId, name, connected, isHost }]
+  let roster = [];              // [{ seat, clientId, name, connected, isHost, lastSeen }]
   let statusText = '';
   let statusTone = 'info';      // info | ok | warn | err
   let reconnectTimer = null;
+  let helloTimer = null;
+  let helloAttempts = 0;
+  let presenceTimer = null;
+  let guestWelcomed = false;
   let modal = null;
   let activeTab = 'host';
   let toastTimer = null;
+  const seenMsgs = new Set();
 
-  function isActive() {
-    return !!(role && matchStarted);
-  }
-  function isInRoom() {
-    return !!role;
-  }
+  function topicHost(code) { return 'mutalesye/r2/' + code + '/h'; }
+  function topicGuests(code) { return 'mutalesye/r2/' + code + '/g'; }
+
+  function isActive() { return !!(role && matchStarted); }
+  function isInRoom() { return !!role; }
   function isMyTurn(state) {
     if (!isActive()) return true;
     if (!state) return false;
@@ -356,22 +485,26 @@
     updateOnlinePill();
   }
 
+  function clearTimers() {
+    clearTimeout(reconnectTimer); reconnectTimer = null;
+    clearInterval(helloTimer); helloTimer = null;
+    clearInterval(presenceTimer); presenceTimer = null;
+  }
+
   function resetSession(silent = false) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-    try { if (hostConn) hostConn.close(); } catch {}
-    guestConns.forEach(c => { try { c.close(); } catch {} });
-    guestConns.clear();
-    try { if (peer) peer.destroy(); } catch {}
-    peer = null;
-    hostConn = null;
+    clearTimers();
+    try { if (transport) transport.close(); } catch {}
+    transport = null;
     role = null;
     roomCode = '';
     mySeat = -1;
     matchStarted = false;
+    guestWelcomed = false;
+    helloAttempts = 0;
     rev = 0;
     authoritativeActive = 0;
     roster = [];
+    seenMsgs.clear();
     statusText = '';
     statusTone = 'info';
     updateOnlinePill();
@@ -381,38 +514,154 @@
     }
   }
 
-  function createPeer(id = undefined) {
-    if (typeof window.Peer !== 'function') {
-      setStatus(ot('peerError', { msg: 'PeerJS not loaded' }), 'err');
-      return null;
-    }
-    const opts = {
-      debug: 0,
-      config: { iceServers: ICE_SERVERS }
-    };
-    return id ? new window.Peer(id, opts) : new window.Peer(opts);
+  function makePacket(payload, to = '*') {
+    return Object.assign({
+      from: clientId,
+      to,
+      mid: clientId.slice(-4) + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5)
+    }, payload);
   }
 
-  function broadcastToGuests(msg, exceptClientId = null) {
-    guestConns.forEach((conn, cid) => {
-      if (cid === exceptClientId) return;
-      if (conn && conn.open) {
-        try { conn.send(msg); } catch {}
+  function isDuplicate(msg) {
+    if (!msg || typeof msg !== 'object') return true;
+    if (msg.from === clientId) return true;
+    if (msg.to && msg.to !== '*' && msg.to !== clientId && !(role === 'host' && msg.to === 'host')) return true;
+    if (msg.mid) {
+      if (seenMsgs.has(msg.mid)) return true;
+      seenMsgs.add(msg.mid);
+      if (seenMsgs.size > 300) {
+        const first = seenMsgs.values().next().value;
+        seenMsgs.delete(first);
       }
-    });
+    }
+    return false;
+  }
+
+  function sendToGuests(payload, to = '*') {
+    if (!transport || !transport.ready || !roomCode) return false;
+    return transport.send(topicGuests(roomCode), makePacket(payload, to));
+  }
+
+  function sendToHost(payload) {
+    if (!transport || !transport.ready || !roomCode) return false;
+    return transport.send(topicHost(roomCode), makePacket(payload, 'host'));
+  }
+
+  function publicRoster() {
+    return roster.map(({ seat, clientId: cid, name, connected, isHost }) => ({ seat, clientId: cid, name, connected, isHost }));
   }
 
   function broadcastRoster() {
-    broadcastToGuests({ type: 'roster', roster, maxPlayers, mapSize, roomCode });
+    sendToGuests({ type: 'roster', roster: publicRoster(), maxPlayers, mapSize, roomCode });
     renderModalBody();
     updateOnlinePill();
+  }
+
+  // ==================== TRANSPORT CONNECT & AUTO-RECOVER ====================
+  function openTransport(targetBrokerIdx) {
+    if (!role || !roomCode) return;
+    if (transport) { try { transport.close(false); } catch {} transport = null; }
+    brokerIdx = ((targetBrokerIdx || 0) % BROKERS.length + BROKERS.length) % BROKERS.length;
+    const url = BROKERS[brokerIdx];
+    const sub = role === 'host' ? topicHost(roomCode) : topicGuests(roomCode);
+
+    transport = new WssRoomClient(
+      url,
+      sub,
+      () => {
+        // Connected & subscribed!
+        clearTimeout(reconnectTimer);
+        if (role === 'host') {
+          setStatus(ot('roomReady'), 'ok');
+          broadcastRoster();
+          if (matchStarted) {
+            const snap = hooks?.getLocalState?.();
+            if (snap?.state) {
+              sendToGuests({ type: 'state', rev, state: snap.state, heroIndex: snap.heroIndex || 0 });
+            }
+          }
+          startHostPresence();
+        } else if (role === 'guest') {
+          startGuestHelloLoop();
+        }
+      },
+      msg => {
+        if (isDuplicate(msg)) return;
+        if (role === 'host') handleHostMessage(msg);
+        else if (role === 'guest') handleGuestMessage(msg);
+      },
+      reason => {
+        if (!role) return;
+        // Failover to backup broker if initial connect failed; otherwise reconnect quickly
+        const nextIdx = (reason === 'timeout' || reason === 'failed') ? (brokerIdx + 1) % BROKERS.length : brokerIdx;
+        setStatus(ot('reconnecting'), 'warn');
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          if (role) openTransport(nextIdx);
+        }, reason === 'closed' ? 1200 : 1800);
+      }
+    );
+  }
+
+  function startHostPresence() {
+    clearInterval(presenceTimer);
+    presenceTimer = setInterval(() => {
+      if (role !== 'host') return;
+      const now = Date.now();
+      let changed = false;
+      roster.forEach(r => {
+        if (r.isHost) return;
+        if (r.connected && r.lastSeen && (now - r.lastSeen > 36000)) {
+          r.connected = false;
+          changed = true;
+          showToast(ot('playerLeft', { name: r.name }), 'warn');
+        }
+      });
+      if (changed) broadcastRoster();
+    }, 10000);
+  }
+
+  function startGuestHelloLoop() {
+    clearInterval(helloTimer);
+    clearInterval(presenceTimer);
+    helloAttempts = 0;
+
+    const sendHello = () => {
+      if (role !== 'guest' || !transport?.ready) return;
+      if (!guestWelcomed) {
+        helloAttempts++;
+        sendToHost({ type: 'hello', clientId, name: myNick, rev });
+        if (helloAttempts === 1) {
+          setStatus(ot('searchingHost', { code: roomCode }), 'info');
+        } else if (helloAttempts === 3) {
+          setStatus(ot('hostSleeping', { code: roomCode }), 'warn');
+        } else if (helloAttempts === 5 && BROKERS.length > 1) {
+          // Maybe host failed over to backup broker — try the other broker too!
+          openTransport((brokerIdx + 1) % BROKERS.length);
+        }
+      } else {
+        // Keep-alive ping to host
+        sendToHost({ type: 'ping', clientId, rev });
+      }
+    };
+
+    sendHello();
+    helloTimer = setInterval(() => {
+      if (!guestWelcomed) sendHello();
+    }, 2400);
+
+    presenceTimer = setInterval(() => {
+      if (role === 'guest' && guestWelcomed && transport?.ready) {
+        sendToHost({ type: 'ping', clientId, rev });
+      }
+    }, 12000);
   }
 
   // ==================== HOST FLOW ====================
   function createRoom(nick, playersLimit, chosenMapSize) {
     resetSession(true);
-    const cleanNick = (nick || '').trim().slice(0, 24) || (window.MutalesyeI18n?.t('squadN', { n: 1 }) || 'Игрок 1');
-    saveNick(cleanNick);
+    myNick = (nick || '').trim().slice(0, 24) || (window.MutalesyeI18n?.t('squadN', { n: 1 }) || 'Игрок 1');
+    saveNick(myNick);
     role = 'host';
     roomCode = genCode();
     maxPlayers = Math.max(2, Math.min(8, Number(playersLimit) || 4));
@@ -420,106 +669,99 @@
     mySeat = 0;
     matchStarted = false;
     rev = 0;
-    roster = [{ seat: 0, clientId, name: cleanNick, connected: true, isHost: true }];
+    roster = [{ seat: 0, clientId, name: myNick, connected: true, isHost: true, lastSeen: Date.now() }];
     setStatus(ot('connecting'), 'info');
-
-    peer = createPeer(PEER_PREFIX + roomCode);
-    if (!peer) return;
-
-    peer.on('open', () => {
-      setStatus(ot('roomReady'), 'ok');
-    });
-
-    peer.on('error', err => {
-      if (err?.type === 'unavailable-id' && !matchStarted) {
-        // Rare collision, retry with new code
-        createRoom(cleanNick, maxPlayers, mapSize);
-        return;
-      }
-      setStatus(ot('peerError', { msg: err?.message || err?.type || 'network' }), 'err');
-    });
-
-    peer.on('connection', conn => {
-      conn.on('data', msg => handleHostMessage(conn, msg));
-      conn.on('close', () => {
-        const entry = roster.find(r => r.clientId === conn._cid);
-        if (entry) {
-          entry.connected = false;
-          showToast(ot('playerLeft', { name: entry.name }), 'warn');
-          broadcastRoster();
-        }
-      });
-    });
+    openTransport(0);
   }
 
-  function handleHostMessage(conn, msg) {
-    if (!msg || typeof msg !== 'object') return;
+  function handleHostMessage(msg) {
+    const cid = String(msg.clientId || msg.from || '');
+    const now = Date.now();
+
+    if (msg.type === 'ping') {
+      const entry = roster.find(r => r.clientId === cid);
+      if (entry) {
+        const wasOff = !entry.connected;
+        entry.connected = true;
+        entry.lastSeen = now;
+        if (wasOff) {
+          showToast(ot('playerBack', { name: entry.name }), 'ok');
+          broadcastRoster();
+        }
+        // If guest missed a state update while in background, resync them immediately!
+        if (matchStarted && typeof msg.rev === 'number' && msg.rev < rev) {
+          const snap = hooks?.getLocalState?.();
+          if (snap?.state) {
+            sendToGuests({ type: 'state', rev, state: snap.state, heroIndex: snap.heroIndex || 0 }, cid);
+          }
+        }
+      }
+      return;
+    }
 
     if (msg.type === 'hello') {
-      const cid = String(msg.clientId || ('g-' + Math.random().toString(36).slice(2, 8)));
       const gName = String(msg.name || '').trim().slice(0, 24) || ('Player ' + (roster.length + 1));
-      conn._cid = cid;
-
       let existing = roster.find(r => r.clientId === cid);
       if (existing) {
+        const wasOff = !existing.connected;
         existing.connected = true;
         existing.name = gName;
-        guestConns.set(cid, conn);
-        conn._seat = existing.seat;
-        conn.send({ type: 'welcome', seat: existing.seat, roster, maxPlayers, mapSize, roomCode, matchStarted });
+        existing.lastSeen = now;
+        sendToGuests({ type: 'welcome', seat: existing.seat, roster: publicRoster(), maxPlayers, mapSize, roomCode, matchStarted }, cid);
         if (matchStarted) {
           const snap = hooks?.getLocalState?.();
           if (snap?.state) {
-            conn.send({ type: 'start', state: snap.state, heroIndex: snap.heroIndex, partyName: snap.partyName, rev });
+            sendToGuests({ type: 'start', state: snap.state, heroIndex: snap.heroIndex, partyName: snap.partyName, rev }, cid);
           }
         }
-        showToast(ot('playerBack', { name: existing.name }), 'ok');
+        if (wasOff) showToast(ot('playerBack', { name: existing.name }), 'ok');
         broadcastRoster();
         return;
       }
 
-      if (matchStarted) {
-        conn.send({ type: 'reject', reason: ot('roomFull') });
-        setTimeout(() => { try { conn.close(); } catch {} }, 250);
-        return;
-      }
-
-      if (roster.length >= maxPlayers) {
-        conn.send({ type: 'reject', reason: ot('roomFull') });
-        setTimeout(() => { try { conn.close(); } catch {} }, 250);
+      if (matchStarted || roster.length >= maxPlayers) {
+        sendToGuests({ type: 'reject', reason: ot('roomFull') }, cid);
         return;
       }
 
       const seat = roster.length;
-      const entry = { seat, clientId: cid, name: gName, connected: true, isHost: false };
-      roster.push(entry);
-      guestConns.set(cid, conn);
-      conn._seat = seat;
-      conn.send({ type: 'welcome', seat, roster, maxPlayers, mapSize, roomCode, matchStarted: false });
+      roster.push({ seat, clientId: cid, name: gName, connected: true, isHost: false, lastSeen: now });
+      sendToGuests({ type: 'welcome', seat, roster: publicRoster(), maxPlayers, mapSize, roomCode, matchStarted: false }, cid);
       showToast(ot('playerJoined', { name: gName }), 'ok');
       broadcastRoster();
       return;
     }
 
+    if (msg.type === 'leave') {
+      const entry = roster.find(r => r.clientId === cid);
+      if (entry && entry.connected) {
+        entry.connected = false;
+        showToast(ot('playerLeft', { name: entry.name }), 'warn');
+        broadcastRoster();
+      }
+      return;
+    }
+
     if (msg.type === 'emote' && matchStarted) {
       const emoji = String(msg.emoji || '').slice(0, 4);
-      const sender = roster.find(r => r.clientId === conn._cid)?.name || ot('seatYou');
+      const sender = roster.find(r => r.clientId === cid)?.name || ot('seatYou');
       if (emoji) {
-        const pkt = { type: 'emote', emoji, sender };
-        broadcastToGuests(pkt, conn._cid);
+        sendToGuests({ type: 'emote', emoji, sender, originCid: cid });
         showEmoteBubble(emoji, sender);
       }
       return;
     }
 
     if (msg.type === 'state' && matchStarted) {
-      const senderSeat = conn._seat;
-      if (senderSeat !== authoritativeActive) return; // Authoritative turn guard
+      const entry = roster.find(r => r.clientId === cid);
+      if (!entry || entry.seat !== authoritativeActive) return;
+      entry.connected = true;
+      entry.lastSeen = now;
       if (!msg.state || !window.ForestGame?.isValid?.(msg.state, window.MUTALESYE_DATA?.tiles)) return;
       rev += 1;
       authoritativeActive = msg.state.active;
-      const packet = { type: 'state', rev, state: msg.state, heroIndex: msg.heroIndex || 0, fx: msg.fx || null };
-      broadcastToGuests(packet, conn._cid);
+      const packet = { type: 'state', rev, state: msg.state, heroIndex: msg.heroIndex || 0, fx: msg.fx || null, originCid: cid };
+      sendToGuests(packet);
       hooks?.applyRemoteState?.(packet);
       updateOnlinePill();
     }
@@ -541,65 +783,47 @@
     });
     if (!initialState) return;
     const partyName = '🌐 ' + (window.MutalesyeI18n?.t('title') || 'Муталесье') + ' · ' + roomCode;
-    broadcastToGuests({ type: 'start', state: initialState, heroIndex: 0, partyName, rev });
+    sendToGuests({ type: 'start', state: initialState, heroIndex: 0, partyName, rev });
     closeModal();
     updateOnlinePill();
   }
 
   // ==================== GUEST FLOW ====================
-  function joinRoom(rawCode, nick) {
+  function joinRoom(rawCode, nick, forcedBrokerIdx = null) {
     const code = cleanCode(rawCode);
     if (code.length < 4) {
       setStatus(ot('peerError', { msg: 'Invalid code' }), 'err');
       return;
     }
     resetSession(true);
-    const cleanNick = (nick || '').trim().slice(0, 24) || (window.MutalesyeI18n?.t('squadN', { n: 2 }) || 'Игрок 2');
-    saveNick(cleanNick);
+    myNick = (nick || '').trim().slice(0, 24) || (window.MutalesyeI18n?.t('squadN', { n: 2 }) || 'Игрок 2');
+    saveNick(myNick);
     role = 'guest';
     roomCode = code;
     mySeat = -1;
     matchStarted = false;
+    guestWelcomed = false;
     setStatus(ot('connecting'), 'info');
-
-    peer = createPeer();
-    if (!peer) return;
-
-    const connectToHost = () => {
-      if (!peer || peer.destroyed) return;
-      const conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
-      hostConn = conn;
-      conn.on('open', () => {
-        conn.send({ type: 'hello', clientId, name: cleanNick });
-      });
-      conn.on('data', msg => handleGuestMessage(msg));
-      conn.on('close', () => {
-        if (role !== 'guest') return;
-        setStatus(ot('reconnecting'), 'warn');
-        showToast(ot('reconnecting'), 'warn');
-        clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(() => {
-          if (role === 'guest' && peer && !peer.destroyed) connectToHost();
-        }, 2800);
-      });
-      conn.on('error', err => {
-        setStatus(ot('peerError', { msg: err?.message || err?.type || 'connect' }), 'err');
-      });
-    };
-
-    peer.on('open', connectToHost);
-    peer.on('error', err => {
-      setStatus(ot('peerError', { msg: err?.message || err?.type || 'network' }), 'err');
-    });
+    let startB = 0;
+    if (forcedBrokerIdx !== null && Number.isFinite(Number(forcedBrokerIdx))) startB = Number(forcedBrokerIdx);
+    else {
+      try {
+        const bParam = new URLSearchParams(window.location.search).get('b');
+        if (bParam !== null) startB = Number(bParam) || 0;
+      } catch {}
+    }
+    openTransport(startB);
   }
 
   function handleGuestMessage(msg) {
-    if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'reject') {
+      clearInterval(helloTimer);
       setStatus(msg.reason || ot('roomFull'), 'err');
       return;
     }
     if (msg.type === 'welcome') {
+      guestWelcomed = true;
+      clearInterval(helloTimer);
       mySeat = msg.seat;
       roster = msg.roster || [];
       maxPlayers = msg.maxPlayers || 4;
@@ -616,6 +840,8 @@
       return;
     }
     if (msg.type === 'start') {
+      guestWelcomed = true;
+      clearInterval(helloTimer);
       matchStarted = true;
       rev = msg.rev || 1;
       authoritativeActive = msg.state?.active ?? 0;
@@ -633,10 +859,15 @@
       return;
     }
     if (msg.type === 'emote') {
+      if (msg.originCid === clientId) return;
       if (msg.emoji) showEmoteBubble(msg.emoji, msg.sender || '');
       return;
     }
     if (msg.type === 'state') {
+      if (msg.originCid === clientId) {
+        if ((msg.rev || 0) > rev) rev = msg.rev;
+        return;
+      }
       if ((msg.rev || 0) <= rev) return;
       rev = msg.rev;
       authoritativeActive = msg.state?.active ?? 0;
@@ -645,15 +876,34 @@
     }
   }
 
+  // ==================== MOBILE BACKGROUND RECOVERY ====================
+  function wakeTransport() {
+    if (!role || !roomCode) return;
+    if (!transport || !transport.ready || !transport.ws || transport.ws.readyState !== 1) {
+      setStatus(ot('reconnecting'), 'warn');
+      openTransport(brokerIdx);
+    } else if (role === 'guest') {
+      sendToHost(guestWelcomed ? { type: 'ping', clientId, rev } : { type: 'hello', clientId, name: myNick, rev });
+    } else if (role === 'host') {
+      broadcastRoster();
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') wakeTransport();
+  });
+  window.addEventListener('online', wakeTransport);
+
   // ==================== PUSH LOCAL MOVE ====================
   function pushState(state, heroIndex, fx = null) {
     if (!isActive() || !state) return;
     if (role === 'host') {
       rev += 1;
       authoritativeActive = state.active;
-      broadcastToGuests({ type: 'state', rev, state, heroIndex, fx });
-    } else if (role === 'guest' && hostConn && hostConn.open) {
-      hostConn.send({ type: 'state', seat: mySeat, state, heroIndex, fx });
+      sendToGuests({ type: 'state', rev, state, heroIndex, fx });
+    } else if (role === 'guest') {
+      authoritativeActive = state.active;
+      const ok = sendToHost({ type: 'state', clientId, seat: mySeat, state, heroIndex, fx });
+      if (!ok) wakeTransport();
     }
     updateOnlinePill();
   }
@@ -904,7 +1154,6 @@
     }
 
     if (isInRoom()) {
-      // Room Code + Copy/Share Box
       const box = document.createElement('div');
       box.className = 'ol-code-box';
       const big = document.createElement('div');
@@ -948,7 +1197,6 @@
       }
       body.appendChild(box);
 
-      // Roster list
       const ul = document.createElement('ul');
       ul.className = 'ol-roster';
       const totalSlots = matchStarted ? roster.length : maxPlayers;
@@ -989,6 +1237,19 @@
         }
       }
 
+      if (role === 'guest' && !guestWelcomed) {
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'ol-btn primary';
+        retryBtn.textContent = ot('retryNow');
+        retryBtn.onclick = () => {
+          helloAttempts = 0;
+          setStatus(ot('searchingHost', { code: roomCode }), 'info');
+          openTransport((brokerIdx + 1) % BROKERS.length);
+        };
+        body.appendChild(retryBtn);
+      }
+
       const foot = document.createElement('div');
       foot.className = 'ol-foot';
       if (matchStarted) {
@@ -1003,7 +1264,10 @@
       leaveBtn.type = 'button';
       leaveBtn.className = 'ol-btn';
       leaveBtn.textContent = ot('leaveRoom');
-      leaveBtn.onclick = () => { resetSession(false); };
+      leaveBtn.onclick = () => {
+        if (role === 'guest') sendToHost({ type: 'leave', clientId });
+        resetSession(false);
+      };
       foot.appendChild(leaveBtn);
       body.appendChild(foot);
       return;
@@ -1043,6 +1307,7 @@
       [64, 117, 200, 220, 300].forEach(n => {
         const o = document.createElement('option');
         o.value = String(n); o.textContent = n + ' ' + ot('tiles');
+        if (n === 117) o.selected = true;
         szSel.appendChild(o);
       });
       szField.appendChild(szSel);
@@ -1116,9 +1381,9 @@
     const myName = roster.find(r => r.seat === mySeat)?.name || '';
     showEmoteBubble(emoji, myName);
     if (role === 'host') {
-      broadcastToGuests({ type: 'emote', emoji, sender: myName });
-    } else if (hostConn && hostConn.open) {
-      try { hostConn.send({ type: 'emote', emoji }); } catch {}
+      sendToGuests({ type: 'emote', emoji, sender: myName, originCid: clientId });
+    } else {
+      sendToHost({ type: 'emote', clientId, emoji });
     }
   }
 
@@ -1175,7 +1440,6 @@
 
   function mountLobbyButtons() {
     injectStyles();
-    // 1. Top nav button
     const nav = document.querySelector('.mast nav');
     if (nav && !document.getElementById('onlineNavBtn')) {
       const btn = document.createElement('button');
@@ -1188,7 +1452,6 @@
       if (diceNav) nav.insertBefore(btn, diceNav);
       else nav.prepend(btn);
     }
-    // 2. Prominent button in Lobby setup form
     const startRow = document.querySelector('.start-row');
     if (startRow && !document.getElementById('onlineLobbyBtn')) {
       const btn = document.createElement('button');
@@ -1218,7 +1481,6 @@
       if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
     });
 
-    // Auto-open Join modal if URL has ?room=XXXXXX
     try {
       const params = new URLSearchParams(window.location.search);
       const code = cleanCode(params.get('room'));
@@ -1239,7 +1501,10 @@
     pushState,
     openModal,
     closeModal,
-    leaveRoom: () => resetSession(false),
+    leaveRoom: () => {
+      if (role === 'guest') sendToHost({ type: 'leave', clientId });
+      resetSession(false);
+    },
     showToast,
     t: ot
   };

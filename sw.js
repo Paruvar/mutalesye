@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.3.4 — Network-First for code, Cache-First for media + Card Scanner) */
-const CACHE_NAME = 'mutalesye-v1.3.4';
+/* Mutalesye Offline PWA Service Worker (v1.3.6 — Network-First + Cloud WSS Online v2) */
+const CACHE_NAME = 'mutalesye-v1.3.6';
 const CORE_ASSETS = [
   './',
   './index.html',
