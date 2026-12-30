@@ -34,6 +34,10 @@
       shareLink: '📤 Поделиться',
       shareText: 'Пошли играть в «Муталесье» онлайн! Код комнаты: {code}',
       startMatch: '▶ Начать онлайн-партию',
+      resumeMatchBtn: '▶ Продолжить партию (Круг {round})',
+      resumeOnlineMenu: '🌐 Продолжить эту партию онлайн (позвать друзей)',
+      resumeRoomReady: '🟢 Комната открыта для продолжения партии (Круг {round})! Отправьте ссылку или код другу.',
+      resumePickSeat: 'За кого вы играете в этой партии?',
       needTwo: 'Ждём хотя бы ещё 1 игрока по ссылке или коду…',
       waitingHost: '⏳ Подключено! Ждём, пока хост начнёт партию…',
       connecting: '🔄 Подключаемся к серверу комнат…',
@@ -86,6 +90,10 @@
       shareLink: '📤 Share',
       shareText: 'Join my Mutalesye online game! Room code: {code}',
       startMatch: '▶ Start Online Match',
+      resumeMatchBtn: '▶ Resume Match (Round {round})',
+      resumeOnlineMenu: '🌐 Continue This Match Online (Invite Friends)',
+      resumeRoomReady: '🟢 Room open to continue Round {round}! Share the link or code with your friend.',
+      resumePickSeat: 'Which player are you in this saved match?',
       needTwo: 'Waiting for at least 1 more player via link or code…',
       waitingHost: '⏳ Connected! Waiting for host to start the match…',
       connecting: '🔄 Connecting to room server…',
@@ -435,6 +443,7 @@
   let mapSize = 117;
   let mySeat = -1;
   let matchStarted = false;
+  let resumeSnapshot = null;    // { state, heroIndex, partyName } when resuming a saved match online
   let rev = 0;
   let authoritativeActive = 0;
   let roster = [];              // [{ seat, clientId, name, connected, isHost, lastSeen }]
@@ -499,6 +508,7 @@
     roomCode = '';
     mySeat = -1;
     matchStarted = false;
+    resumeSnapshot = null;
     guestWelcomed = false;
     helloAttempts = 0;
     rev = 0;
@@ -572,7 +582,7 @@
         // Connected & subscribed!
         clearTimeout(reconnectTimer);
         if (role === 'host') {
-          setStatus(ot('roomReady'), 'ok');
+          setStatus(resumeSnapshot ? ot('resumeRoomReady', { round: resumeSnapshot.state.round || 1 }) : ot('roomReady'), 'ok');
           broadcastRoster();
           if (matchStarted) {
             const snap = hooks?.getLocalState?.();
@@ -657,6 +667,65 @@
     }, 12000);
   }
 
+  // ==================== HOST RESUME SAVED MATCH FLOW ====================
+  function hostSavedMatch(snap, preferredHostSeat = 0) {
+    if (!snap?.state || !Array.isArray(snap.state.players) || snap.state.players.length < 2) return;
+    resetSession(true);
+    const players = snap.state.players;
+    const hostSeatIdx = Math.max(0, Math.min(players.length - 1, Number(preferredHostSeat) || 0));
+    resumeSnapshot = {
+      state: JSON.parse(JSON.stringify(snap.state)),
+      heroIndex: Number(snap.heroIndex) || 0,
+      partyName: snap.partyName || ''
+    };
+    // Reuse original 6-char room code from saved party name if present (e.g. "🌐 Муталесье · 4UZ6KR")!
+    const mCode = String(snap.partyName || '').match(/[·•\s]([A-Z0-9]{6})\b/);
+    roomCode = mCode ? mCode[1] : genCode();
+    role = 'host';
+    maxPlayers = players.length;
+    mapSize = snap.state.tiles ? snap.state.tiles.length : 117;
+    mySeat = hostSeatIdx;
+    myNick = players[hostSeatIdx].name;
+    matchStarted = false;
+    rev = 0;
+    roster = players.map((pl, idx) => ({
+      seat: idx,
+      clientId: idx === hostSeatIdx ? clientId : null,
+      name: pl.name,
+      connected: idx === hostSeatIdx,
+      isHost: idx === hostSeatIdx,
+      lastSeen: idx === hostSeatIdx ? Date.now() : 0
+    }));
+    setStatus(ot('connecting'), 'info');
+    openModal();
+    openTransport(0);
+  }
+
+  function switchResumeHostSeat(newSeat) {
+    if (role !== 'host' || !resumeSnapshot || matchStarted) return;
+    const idx = Math.max(0, Math.min(roster.length - 1, Number(newSeat) || 0));
+    if (idx === mySeat) return;
+    const oldEntry = roster[mySeat];
+    const targetEntry = roster[idx];
+    if (!oldEntry || !targetEntry) return;
+    // Swap host assignment (if target already had a guest, move that guest to old seat)
+    const prevGuestCid = targetEntry.clientId;
+    const prevGuestConn = targetEntry.connected;
+    oldEntry.isHost = false;
+    oldEntry.clientId = prevGuestCid;
+    oldEntry.connected = prevGuestConn && !!prevGuestCid;
+    targetEntry.isHost = true;
+    targetEntry.clientId = clientId;
+    targetEntry.connected = true;
+    targetEntry.lastSeen = Date.now();
+    mySeat = idx;
+    myNick = targetEntry.name;
+    if (prevGuestCid) {
+      sendToGuests({ type: 'welcome', seat: oldEntry.seat, roster: publicRoster(), maxPlayers, mapSize, roomCode, matchStarted: false }, prevGuestCid);
+    }
+    broadcastRoster();
+  }
+
   // ==================== HOST FLOW ====================
   function createRoom(nick, playersLimit, chosenMapSize) {
     resetSession(true);
@@ -719,6 +788,31 @@
         return;
       }
 
+      if (resumeSnapshot) {
+        // Assign joining guest to matching saved seat (by name first, else first unoccupied seat!)
+        const norm = s => String(s || '').trim().toLowerCase();
+        let target = roster.find(r => !r.isHost && !r.clientId && norm(r.name) === norm(gName))
+          || roster.find(r => !r.isHost && !r.clientId)
+          || roster.find(r => !r.isHost && !r.connected);
+        if (!target) {
+          sendToGuests({ type: 'reject', reason: ot('roomFull') }, cid);
+          return;
+        }
+        target.clientId = cid;
+        target.connected = true;
+        target.lastSeen = now;
+        sendToGuests({ type: 'welcome', seat: target.seat, roster: publicRoster(), maxPlayers, mapSize, roomCode, matchStarted }, cid);
+        if (matchStarted) {
+          const snap = hooks?.getLocalState?.();
+          if (snap?.state) {
+            sendToGuests({ type: 'start', state: snap.state, heroIndex: snap.heroIndex, partyName: snap.partyName, rev }, cid);
+          }
+        }
+        showToast(ot('playerJoined', { name: target.name }), 'ok');
+        broadcastRoster();
+        return;
+      }
+
       if (matchStarted || roster.length >= maxPlayers) {
         sendToGuests({ type: 'reject', reason: ot('roomFull') }, cid);
         return;
@@ -768,9 +862,29 @@
   }
 
   function hostStartMatch() {
-    if (role !== 'host' || roster.length < 2) return;
+    if (role !== 'host' || roster.filter(r => r.connected).length < 2) return;
     matchStarted = true;
     rev = 1;
+    if (resumeSnapshot?.state) {
+      const saved = resumeSnapshot.state;
+      authoritativeActive = saved.active || 0;
+      const partyName = resumeSnapshot.partyName || ('🌐 ' + (window.MutalesyeI18n?.t('title') || 'Муталесье') + ' · ' + roomCode);
+      const initialState = hooks?.startOnlineGame?.({
+        playersNames: saved.players.map(p => p.name),
+        mapSize: saved.tiles.length,
+        isHost: true,
+        mySeat,
+        initialState: saved,
+        heroIndex: resumeSnapshot.heroIndex || 0,
+        partyName,
+        roomCode
+      });
+      if (!initialState) return;
+      sendToGuests({ type: 'start', state: initialState, heroIndex: resumeSnapshot.heroIndex || 0, partyName, rev });
+      closeModal();
+      updateOnlinePill();
+      return;
+    }
     authoritativeActive = 0;
     const playerNames = roster.map(r => r.name);
     const chosenSize = mapSize === 64 ? 64 : Math.max(mapSize, playerNames.length <= 4 ? 117 : playerNames.length === 5 ? 200 : playerNames.length === 6 ? 220 : 300);
@@ -802,6 +916,7 @@
     roomCode = code;
     mySeat = -1;
     matchStarted = false;
+    resumeSnapshot = null;
     guestWelcomed = false;
     setStatus(ot('connecting'), 'info');
     let startB = 0;
@@ -1221,11 +1336,30 @@
       }
       body.appendChild(ul);
 
+      if (role === 'host' && !matchStarted && resumeSnapshot) {
+        const pick = document.createElement('label');
+        pick.className = 'ol-field';
+        pick.textContent = ot('resumePickSeat');
+        const sel = document.createElement('select');
+        roster.forEach((r, idx) => {
+          const o = document.createElement('option');
+          o.value = String(idx);
+          o.textContent = (idx + 1) + '. ' + r.name;
+          if (idx === mySeat) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = () => switchResumeHostSeat(sel.value);
+        pick.appendChild(sel);
+        body.appendChild(pick);
+      }
+
       if (role === 'host' && !matchStarted) {
         const startBtn = document.createElement('button');
         startBtn.type = 'button';
         startBtn.className = 'ol-btn primary';
-        startBtn.textContent = ot('startMatch');
+        startBtn.textContent = resumeSnapshot
+          ? ot('resumeMatchBtn', { round: resumeSnapshot.state.round || 1 })
+          : ot('startMatch');
         startBtn.disabled = roster.filter(r => r.connected).length < 2;
         startBtn.onclick = hostStartMatch;
         body.appendChild(startBtn);
@@ -1499,6 +1633,7 @@
     getRoomCode: () => roomCode,
     getRole: () => role,
     pushState,
+    hostSavedMatch,
     openModal,
     closeModal,
     leaveRoom: () => {

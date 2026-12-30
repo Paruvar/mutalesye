@@ -695,8 +695,8 @@
       volBox.append(row);
     });
 
-    // Forest Seed copy button
-    const seedPrefix = (window.MutalesyeI18n?.lang === 'ru') ? '🌱 Код леса: ' : '🌱 Forest Seed: ';
+    // Forest Seed copy button (clearly labelled so players don't confuse it with an online room code)
+    const seedPrefix = (window.MutalesyeI18n?.lang === 'ru') ? '🌱 Зерно карты (раскладка): ' : '🌱 Map Seed (layout): ';
     const seedBtn = button(seedPrefix + state.seed, 'secondary', async () => {
       try { await navigator.clipboard.writeText(state.seed); } catch {}
       seedBtn.textContent = '✅ ' + state.seed;
@@ -711,9 +711,14 @@
       window.MutalesyeSkins.openModal();
     }) : null;
     if (window.MutalesyeOnline?.isActive()) {
-      list.append(button('🌐 ' + window.MutalesyeOnline.t('roomStatusTitle', { code: window.MutalesyeOnline.getRoomCode() }), 'secondary', () => {
+      list.append(button('🌐 ' + window.MutalesyeOnline.t('roomStatusTitle', { code: window.MutalesyeOnline.getRoomCode() }), 'primary', () => {
         dismiss();
         window.MutalesyeOnline.openModal();
+      }));
+    } else if (window.MutalesyeOnline?.hostSavedMatch && state && state.players.length >= 2) {
+      list.append(button(window.MutalesyeOnline.t('resumeOnlineMenu'), 'primary', () => {
+        dismiss();
+        window.MutalesyeOnline.hostSavedMatch({ state, heroIndex, partyName }, 0);
       }));
     }
     list.append(
@@ -1111,7 +1116,7 @@
   window.MutalesyeOnline?.init({
     startOnlineGame({ playersNames, mapSize, isHost, initialState, heroIndex: initHero, partyName: pName, roomCode }) {
       dismiss();
-      if (isHost) {
+      if (isHost && !initialState) {
         state = game.create({ players: playersNames, size: mapSize }, data.tiles);
         applyEquippedSkins(state);
         partyName = '🌐 ' + T('title') + ' · ' + roomCode;
@@ -1128,6 +1133,7 @@
       heroIndex = Math.min(Math.max(0, Number(initHero) || 0), state.players[state.active].heroes.length - 1);
       activeSlot = null;
       mode = 'move';
+      if (isHost) save();
       showGame();
       if (state.finished) showWinners();
       return state;

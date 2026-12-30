@@ -44,17 +44,40 @@
 
   function applyVolumes() {
     const duck = bgmDucked ? BGM_DUCK_FACTOR : 1;
+    const musicMuted = !enabled || vols.music <= 0.005;
     if (bgmTrack) {
-      bgmTrack.volume = Math.max(0, Math.min(1, BGM_BASE * vols.music * duck));
+      bgmTrack.muted = musicMuted;
+      bgmTrack.volume = musicMuted ? 0 : Math.max(0, Math.min(1, BGM_BASE * vols.music * duck));
+      if (musicMuted) {
+        if (!bgmTrack.paused) bgmTrack.pause();
+      } else if (!document.hidden && bgmUsingFile && bgmTrack.paused) {
+        bgmTrack.play().catch(() => {});
+      }
     }
     if (ctx) {
       const t = ctx.currentTime;
-      if (musicGain) musicGain.gain.setTargetAtTime(0.45 * vols.music * duck, t, 0.12);
-      if (natureGain) natureGain.gain.setTargetAtTime(0.75 * vols.nature * duck, t, 0.15);
-      if (sfxGain) sfxGain.gain.setTargetAtTime(0.85 * vols.sfx, t, 0.08);
+      if (master) {
+        master.gain.cancelScheduledValues(t);
+        if (!enabled) master.gain.setValueAtTime(0, t);
+        else master.gain.setTargetAtTime(0.88, t, 0.05);
+      }
+      if (musicGain) {
+        musicGain.gain.cancelScheduledValues(t);
+        musicGain.gain.setValueAtTime(musicMuted ? 0 : 0.45 * vols.music * duck, t);
+      }
+      if (natureGain) {
+        natureGain.gain.cancelScheduledValues(t);
+        const natMuted = !enabled || vols.nature <= 0.005;
+        natureGain.gain.setValueAtTime(natMuted ? 0 : 0.75 * vols.nature * duck, t);
+      }
+      if (sfxGain) {
+        sfxGain.gain.cancelScheduledValues(t);
+        const sfxMuted = !enabled || vols.sfx <= 0.005;
+        sfxGain.gain.setValueAtTime(sfxMuted ? 0 : 0.85 * vols.sfx, t);
+      }
       if (windVol) {
         const baseWind = bgmUsingFile ? 0.18 : 0.42;
-        windVol.gain.setTargetAtTime(baseWind, t, 0.3);
+        windVol.gain.setTargetAtTime((!enabled || vols.nature <= 0.005) ? 0 : baseWind, t, 0.1);
       }
     }
   }
@@ -129,10 +152,17 @@
       const a = new Audio('assets/audio/forest-music.mp3');
       a.loop = true;
       a.preload = 'auto';
+      a.addEventListener('play', () => {
+        if (!enabled || vols.music <= 0.005) {
+          a.muted = true;
+          a.volume = 0;
+          try { a.pause(); } catch {}
+        }
+      });
       a.addEventListener('canplaythrough', () => {
         bgmUsingFile = true;
         applyVolumes();
-        if (enabled && !document.hidden) {
+        if (enabled && vols.music > 0.005 && !document.hidden) {
           if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
           a.play().catch(() => {});
         }
@@ -143,7 +173,7 @@
       }, { once: true });
       bgmTrack = a;
       applyVolumes();
-      if (enabled && !document.hidden) {
+      if (enabled && vols.music > 0.005 && !document.hidden) {
         a.play().then(() => {
           bgmUsingFile = true;
           if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
@@ -385,24 +415,37 @@
     setEnabled(val) {
       enabled = !!val;
       try { localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0'); } catch {}
-      if (master && ctx) {
-        master.gain.setTargetAtTime(enabled ? 0.88 : 0.0001, ctx.currentTime, 0.08);
-      }
+      applyVolumes();
       if (enabled) {
         ensureContext();
-        if (bgmTrack && bgmUsingFile) bgmTrack.play().catch(() => {});
-        else if (ambientStarted) startMelodyFallback();
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (bgmTrack && bgmUsingFile && vols.music > 0.005) {
+          bgmTrack.muted = false;
+          bgmTrack.play().catch(() => {});
+        } else if (ambientStarted && vols.music > 0.005) {
+          startMelodyFallback();
+        }
         if (ambientStarted) startNatureScheduler();
       } else {
         stopSchedulers();
-        if (bgmTrack && !bgmTrack.paused) bgmTrack.pause();
+        AudioAPI.stopSpeech();
+        if (bgmTrack) {
+          bgmTrack.muted = true;
+          bgmTrack.volume = 0;
+          try { bgmTrack.pause(); } catch {}
+        }
+        if (ctx && ctx.state === 'running') {
+          ctx.suspend().catch(() => {});
+        }
       }
       return enabled;
     },
     toggle() { return AudioAPI.setEnabled(!enabled); },
     unlock() {
+      if (!enabled) return;
       ensureContext();
-      if (enabled && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
+      if (enabled && vols.music > 0.005 && !document.hidden && bgmTrack && bgmUsingFile && bgmTrack.paused) {
+        bgmTrack.muted = false;
         bgmTrack.play().catch(() => {});
       }
     },
