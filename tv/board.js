@@ -461,6 +461,21 @@
     toggleSeason() {
       return this.setSeason(this.getSeason() === "winter" ? "summer" : "winter");
     }
+    getWeatherMode() {
+      const m = this.weatherMode || localStorage.getItem("mutalesye.weather") || "auto";
+      return ["auto", "rain", "stars", "clear"].includes(m) ? m : "auto";
+    }
+    setWeatherMode(mode) {
+      this.weatherMode = ["auto", "rain", "stars", "clear"].includes(mode) ? mode : "auto";
+      try { localStorage.setItem("mutalesye.weather", this.weatherMode); } catch {}
+      this.schedule();
+      return this.weatherMode;
+    }
+    cycleWeatherMode() {
+      const order = ["auto", "rain", "stars", "clear"];
+      const cur = this.getWeatherMode();
+      return this.setWeatherMode(order[(order.indexOf(cur) + 1) % order.length]);
+    }
     ensureWinterTerrain(terrain) {
       if (this.winterTerrainCanvas) return this.winterTerrainCanvas;
       const c = document.createElement("canvas");
@@ -1124,6 +1139,138 @@
           ctx.drawImage(sprite, fx - fr, fy - fr, fr * 2, fr * 2);
         }
         ctx.globalAlpha = 1;
+      }
+
+      // 6c. Living Forest Weather (Soft Rain + Droplet Ripples / Winter Blizzard / Shooting Starfall)
+      const wMode = this.getWeatherMode();
+      let rainMix = 0, starMix = 0;
+      if (wMode === "rain") {
+        rainMix = 1;
+      } else if (wMode === "stars") {
+        starMix = 1;
+      } else if (wMode === "auto") {
+        // Gentle organic weather wave: occasional light woodland drizzle or night starfall
+        const wave = Math.sin(now * 0.000045 + 0.6);
+        if (wave > 0.58) rainMix = clamp((wave - 0.58) / 0.34, 0, 0.72);
+        if (nightStrength > 0.25 && wave < -0.25) starMix = clamp(((-wave - 0.25) / 0.55) * nightStrength, 0, 0.9);
+      }
+      window.__mutalesyeWeather = { mode: wMode, rainIntensity: isWinter ? 0 : rainMix, starfallIntensity: starMix };
+
+      if (rainMix > 0.04) {
+        ctx.save();
+        if (isWinter) {
+          // Cozy diagonal blizzard snow gusts in Winter + Rain mode
+          ctx.globalCompositeOperation = "screen";
+          const bCnt = w < 640 ? 28 : 48;
+          const bt = now * 0.00055;
+          for (let i = 0; i < bCnt; i++) {
+            const sx = (((i * 0.618 + bt * (0.95 + (i % 3) * 0.22)) % 1.2) - 0.1) * w;
+            const sy = (((i * 0.381 + bt * (1.25 + (i % 4) * 0.18)) % 1.2) - 0.1) * h;
+            const r = 1.8 + (i % 3) * 1.1;
+            ctx.globalAlpha = rainMix * (0.48 + (i % 3) * 0.14);
+            ctx.fillStyle = "#e6f6ff";
+            ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Cool misty rain wash along outer canopy rim
+          ctx.globalCompositeOperation = "source-over";
+          const wash = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+          wash.addColorStop(0, "rgba(18, 42, 48, 0)");
+          wash.addColorStop(1, "rgba(14, 34, 42, " + (rainMix * 0.22).toFixed(3) + ")");
+          ctx.fillStyle = wash;
+          ctx.fillRect(0, 0, w, h);
+
+          // 2-layer diagonal silver-aqua rain streaks
+          ctx.globalCompositeOperation = "screen";
+          ctx.lineCap = "round";
+          const drops = w < 640 ? 44 : 78;
+          const rt = now * 0.00145;
+          for (let i = 0; i < drops; i++) {
+            const near = i % 3 === 0;
+            const spd = near ? 1.38 : 0.92;
+            const prog = (rt * spd + i * 0.371) % 1.18;
+            const baseX = ((i * 0.6180339 + Math.floor(rt * spd + i * 0.371) * 0.17) % 1.22) - 0.06;
+            const rx = baseX * w - prog * w * 0.13;
+            const ry = (prog - 0.08) * h;
+            const len = near ? (26 + (i % 4) * 6) : (14 + (i % 3) * 4);
+            ctx.strokeStyle = near ? "rgba(214, 246, 255, " + (rainMix * 0.54).toFixed(3) + ")" : "rgba(176, 228, 242, " + (rainMix * 0.30).toFixed(3) + ")";
+            ctx.lineWidth = near ? 1.65 : 1.05;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - len * 0.26, ry + len);
+            ctx.stroke();
+          }
+
+          // Delicate expanding raindrop ripples across the forest floor
+          const ripCount = w < 640 ? 8 : 14;
+          for (let r = 0; r < ripCount; r++) {
+            const cycle = (now * 0.00085 + r * 0.273) % 1;
+            const seed = Math.floor(now * 0.00085 + r * 0.273);
+            const px = (((r * 0.413 + seed * 0.291) % 0.86) + 0.07) * w;
+            const py = (((r * 0.637 + seed * 0.183) % 0.78) + 0.11) * h;
+            const rad = 2.5 + cycle * 15;
+            const alpha = Math.sin(cycle * Math.PI) * rainMix * 0.34;
+            if (alpha < 0.02) continue;
+            ctx.strokeStyle = "rgba(198, 242, 252, " + alpha.toFixed(3) + ")";
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.ellipse(px, py, rad, rad * 0.62, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      if (starMix > 0.04) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        // Soft twinkling high stars framing the outer canopy
+        const twCnt = w < 640 ? 12 : 20;
+        for (let i = 0; i < twCnt; i++) {
+          const sx = ((i * 0.6180339) % 0.94 + 0.03) * w;
+          const sy = ((i * 0.317 + 0.04) % 0.52 + 0.03) * h;
+          const tw = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(now * (0.0022 + (i % 4) * 0.0005) + i * 3.1), 2);
+          const sr = 1.4 + (i % 3) * 0.7;
+          ctx.globalAlpha = starMix * tw * 0.75;
+          ctx.fillStyle = i % 3 === 0 ? "#fff6cc" : "#d8f4ff";
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        // 4 graceful shooting stars gliding across the sky with golden-emerald luminous tails
+        for (let m = 0; m < 4; m++) {
+          const period = 3200 + m * 1150;
+          const local = (now + m * 1100) % period;
+          const dur = 1350;
+          if (local > dur) continue;
+          const t = local / dur;
+          const ease = 1 - Math.pow(1 - t, 2);
+          const seed = Math.floor((now + m * 1900) / period);
+          const startX = (0.38 + ((seed * 0.37 + m * 0.23) % 0.58)) * w;
+          const startY = (0.04 + ((seed * 0.29 + m * 0.17) % 0.28)) * h;
+          const dx = -Math.min(w, h) * (0.36 + (m % 2) * 0.14);
+          const dy = Math.min(w, h) * (0.20 + (m % 2) * 0.08);
+          const hx = startX + dx * ease;
+          const hy = startY + dy * ease;
+          const tailFrac = Math.min(0.28, ease);
+          const tx = startX + dx * Math.max(0, ease - tailFrac);
+          const ty = startY + dy * Math.max(0, ease - tailFrac);
+          const fade = Math.sin(t * Math.PI) * starMix;
+
+          const grad = ctx.createLinearGradient(hx, hy, tx, ty);
+          grad.addColorStop(0, "rgba(255, 252, 224, " + (fade * 0.96).toFixed(3) + ")");
+          grad.addColorStop(0.35, "rgba(255, 224, 134, " + (fade * 0.62).toFixed(3) + ")");
+          grad.addColorStop(0.75, "rgba(128, 240, 210, " + (fade * 0.22).toFixed(3) + ")");
+          grad.addColorStop(1, "rgba(128, 240, 210, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+
+          // Bright star head flare
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = "#fffdf0";
+          ctx.beginPath(); ctx.arc(hx, hy, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
       ctx.restore();
     }

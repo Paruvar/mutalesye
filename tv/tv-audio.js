@@ -16,6 +16,7 @@
   let natureTimer = null;
   let melodyTimer = null;
   let windVol = null;
+  let rainVol = null;
   let bgmTrack = null;
   let bgmUsingFile = false;
   let bgmDucked = false;
@@ -78,6 +79,11 @@
       if (windVol) {
         const baseWind = bgmUsingFile ? 0.18 : 0.42;
         windVol.gain.setTargetAtTime((!enabled || vols.nature <= 0.005) ? 0 : baseWind, t, 0.1);
+      }
+      if (rainVol) {
+        const rMix = window.__mutalesyeWeather?.rainIntensity || 0;
+        const targetRain = (!enabled || vols.nature <= 0.005) ? 0 : (rMix * 0.34);
+        rainVol.gain.setTargetAtTime(targetRain, t, 0.45);
       }
     }
   }
@@ -215,6 +221,21 @@
     windSrc.start();
     lfo.start();
 
+    // 2. Soft Woodland Rain on Leaves (continuous layer smoothly faded by weather mode!)
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = makeNoiseBuffer(5.0, false);
+    rainSrc.loop = true;
+    const rainHP = ctx.createBiquadFilter();
+    rainHP.type = 'bandpass';
+    rainHP.frequency.value = 1850;
+    rainHP.Q.value = 0.55;
+    rainVol = ctx.createGain();
+    rainVol.gain.value = (window.__mutalesyeWeather?.rainIntensity || 0) * 0.34;
+    rainSrc.connect(rainHP);
+    rainHP.connect(rainVol);
+    rainVol.connect(natureGain);
+    rainSrc.start();
+
     startNatureScheduler();
     if (!bgmUsingFile) startMelodyFallback();
   }
@@ -232,14 +253,23 @@
       if (!ctx || !enabled) return;
       const night = (window.__mutalesyeAtmos?.nightStrength || 0) > 0.32;
       const winter = window.__mutalesyeSeason === 'winter';
+      const rMix = window.__mutalesyeWeather?.rainIntensity || 0;
+      const sMix = window.__mutalesyeWeather?.starfallIntensity || 0;
+      if (rainVol && ctx) {
+        rainVol.gain.setTargetAtTime((!enabled || vols.nature <= 0.005) ? 0 : rMix * 0.34, ctx.currentTime, 0.6);
+      }
       const delay = night ? (2800 + Math.random() * 4400) : (4800 + Math.random() * 6800);
       natureTimer = setTimeout(() => {
         if (ctx && enabled && !document.hidden && ctx.state === 'running' && vols.nature > 0.02) {
-          if (night) {
-            if (Math.random() < 0.24) playDistantOwl();
-            else if (!winter) playNightCrickets();
-          } else {
-            playBirdChirp(winter);
+          if (sMix > 0.35 && Math.random() < 0.42) {
+            playStarChime();
+          } else if (rMix < 0.55) {
+            if (night) {
+              if (Math.random() < 0.24) playDistantOwl();
+              else if (!winter) playNightCrickets();
+            } else {
+              playBirdChirp(winter);
+            }
           }
         }
         tick();
@@ -320,6 +350,23 @@
       osc.connect(g); g.connect(natureGain);
       osc.start(t); osc.stop(t + 0.07);
     }
+  }
+
+  function playStarChime() {
+    if (!ctx || !natureGain) return;
+    const now = ctx.currentTime;
+    [1318.5, 1760.0, 2093.0].forEach((freq, i) => {
+      const t = now + i * 0.09;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.026, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(g); g.connect(natureGain);
+      osc.start(t); osc.stop(t + 0.7);
+    });
   }
 
   function playDistantOwl() {
@@ -450,6 +497,7 @@
       }
     },
     setDucking(val) { bgmDucked = !!val; applyVolumes(); },
+    syncWeather() { applyVolumes(); },
     haptic,
 
     // Spoken voiceover for unique / effect cards (8 languages, auto-ducks music!)

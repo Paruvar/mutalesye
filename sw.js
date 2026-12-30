@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.5.0 — AI Bots, Victory Postcard, Mini-Radar, Replay & Tutorial) */
-const CACHE_NAME = 'mutalesye-v1.5.0';
+/* Mutalesye Offline PWA Service Worker (v1.5.1 — Living Forest Weather: Rain + Starfall) */
+const CACHE_NAME = 'mutalesye-v1.5.1';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -838,7 +838,32 @@
     });
     tvScaleBtn.classList.toggle('is-on', !!window.MutalesyeTVScale?.isEnabled?.());
 
-    lookGrid.append(atmosBtn, seasonBtn, tvScaleBtn);
+    const weatherLabels = {
+      ru: { title: 'Погода', auto: 'Авто', rain: 'Дождь', stars: 'Звездопад', clear: 'Ясно' },
+      en: { title: 'Weather', auto: 'Auto', rain: 'Rain', stars: 'Starfall', clear: 'Clear' },
+      es: { title: 'Clima', auto: 'Auto', rain: 'Lluvia', stars: 'Estrellas', clear: 'Despejado' },
+      de: { title: 'Wetter', auto: 'Auto', rain: 'Regen', stars: 'Sternschnuppen', clear: 'Klar' },
+      fr: { title: 'Météo', auto: 'Auto', rain: 'Pluie', stars: 'Étoiles', clear: 'Clair' },
+      pt: { title: 'Clima', auto: 'Auto', rain: 'Chuva', stars: 'Estrelas', clear: 'Limpo' },
+      zh: { title: '天气', auto: '自动', rain: '林间微雨', stars: '流星雨', clear: '晴朗' },
+      ja: { title: '天気', auto: '自動', rain: '森の雨', stars: '流星群', clear: '晴れ' }
+    };
+    const weatherIcon = m => (m === 'rain' ? '🌧️' : m === 'stars' ? '🌠' : m === 'clear' ? '☀️' : '🌦️');
+    const weatherLabel = () => {
+      const m = board?.getWeatherMode?.() || 'auto';
+      const dict = weatherLabels[curLang] || weatherLabels.ru;
+      return `${weatherIcon(m)} ${dict.title}: ${dict[m] || dict.auto}`;
+    };
+    const weatherBtn = button(weatherLabel(), 'secondary pm-chip', () => {
+      const next = board?.cycleWeatherMode?.();
+      weatherBtn.textContent = weatherLabel();
+      weatherBtn.classList.toggle('is-on', next === 'rain' || next === 'stars');
+      setTimeout(() => window.ForestAudio?.syncWeather?.(), 60);
+    });
+    const curW = board?.getWeatherMode?.() || 'auto';
+    weatherBtn.classList.toggle('is-on', curW === 'rain' || curW === 'stars');
+
+    lookGrid.append(atmosBtn, seasonBtn, weatherBtn, tvScaleBtn);
     if (document.fullscreenEnabled) {
       const fsBtn = button((document.fullscreenElement ? '⛶ ' + T('exitFullScreen') : '⛶ ' + T('fullScreen')), 'secondary pm-chip', () => {
         dismiss();
