@@ -714,6 +714,7 @@
   let currentMatches = [];
   let currentCardId = null;
   let speaking = false;
+  let usedLiveCamera = false;
 
   const workCanvas = document.createElement('canvas');
   workCanvas.width = 256; workCanvas.height = 256;
@@ -784,6 +785,7 @@
       video.hidden = false;
       ph.hidden = true;
       snapBtn.hidden = false;
+      usedLiveCamera = true;
       backdrop.querySelector('.mcs-viewfinder')?.classList.add('is-live');
       await video.play();
       setStatus(tr('hintFrame'));
@@ -1119,7 +1121,7 @@
     });
     backdrop.querySelector('#mcsSearchInput').addEventListener('input', e => renderSearch(e.target.value));
     backdrop.querySelector('#mcsSpeakBtn').addEventListener('click', toggleSpeak);
-    backdrop.querySelector('#mcsScanNextBtn').addEventListener('click', () => showCameraView(true));
+    backdrop.querySelector('#mcsScanNextBtn').addEventListener('click', () => showCameraView(usedLiveCamera));
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && backdrop && !backdrop.hidden) closeModal();
     });

@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.3.7 — Online Saved-Match Resume + Mute Fix) */
-const CACHE_NAME = 'mutalesye-v1.3.7';
+/* Mutalesye Offline PWA Service Worker (v1.3.9 — QA 100-check fixes: Range-safe SW + promo anti-dupe + scanner UX) */
+const CACHE_NAME = 'mutalesye-v1.3.9';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -57,6 +57,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (req.headers.has('range')) return; // Never intercept Range media requests (MP3/audio seeking)
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
@@ -68,7 +69,7 @@ self.addEventListener('fetch', event => {
     // Network-First: updates appear immediately online, with instant cache fallback offline
     event.respondWith(
       fetch(req, { cache: 'no-cache' }).then(res => {
-        if (res && res.ok && res.type === 'basic') {
+        if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
         }
@@ -78,16 +79,16 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache-First for heavy static media (tiles, skins, audio, artwork)
+  // Cache-First for heavy static media (tiles, skins, artwork)
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true });
       if (cached) return cached;
       const res = await fetch(req);
-      if (res && res.ok && res.type === 'basic') {
+      if (res && res.status === 200 && res.type === 'basic') {
         cache.put(req, res.clone()).catch(() => {});
       }
       return res;
-    })
+    }).catch(() => fetch(req))
   );
 });

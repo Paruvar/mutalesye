@@ -355,6 +355,7 @@
     return {
       coins: 0,
       gamesPlayed: 0,
+      redeemed: [],
       owned: ['pig_classic', 'archer_classic', 'engineer_classic', 'raven_classic', 'woodsman_classic', 'hermit_classic'],
       equipped: {
         pig: 'pig_classic', archer: 'archer_classic', engineer: 'engineer_classic',
@@ -370,6 +371,7 @@
       profile = {
         coins: Number.isFinite(raw.coins) ? Math.max(0, Math.floor(raw.coins)) : 0,
         gamesPlayed: Number.isFinite(raw.gamesPlayed) ? Math.max(0, Math.floor(raw.gamesPlayed)) : 0,
+        redeemed: Array.isArray(raw.redeemed) ? raw.redeemed.map(String) : [],
         owned: Array.from(new Set([...defaultProfile().owned, ...(Array.isArray(raw.owned) ? raw.owned : [])])),
         equipped: { ...defaultProfile().equipped, ...(raw.equipped || {}) }
       };
@@ -484,6 +486,12 @@
       if (msg) { msg.textContent = st('promoBad'); msg.hidden = false; }
       return false;
     }
+    if (!Array.isArray(profile.redeemed)) profile.redeemed = [];
+    if (profile.redeemed.includes(code)) {
+      if (msg) { msg.textContent = st('promoBad'); msg.hidden = false; }
+      return false;
+    }
+    profile.redeemed.push(code);
     if (reward === 'bundle_all') {
       CATALOG.filter(s => s.tier === 'premium').forEach(s => {
         if (!profile.owned.includes(s.id)) profile.owned.push(s.id);
