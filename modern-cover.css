@@ -53,7 +53,7 @@ body:not(.playing) .mast {
 
 .panorama-art {
   inset: 0 !important;
-  background: url("assets/cover-hero-summer-4k.webp?v=4") 38% 32% / cover no-repeat !important;
+  background: url("assets/cover-hero-summer-4k.webp?v=4") 38% 0% / cover no-repeat !important;
   filter: none !important;
   image-rendering: auto;
   animation: none !important;
@@ -61,7 +61,7 @@ body:not(.playing) .mast {
 }
 
 body.season-winter .panorama-art {
-  background: url("assets/cover-hero-winter-4k.webp?v=3") 38% 32% / cover no-repeat !important;
+  background: url("assets/cover-hero-winter-4k.webp?v=3") 38% 0% / cover no-repeat !important;
   filter: none !important;
 }
 
