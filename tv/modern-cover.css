@@ -60,6 +60,18 @@ body:not(.playing) .mast {
   transform: none !important;
 }
 
+body.season-winter .panorama-art {
+  background: url("assets/cover-hero-winter.jpg") 40% 24% / cover no-repeat !important;
+  filter: brightness(1.04) saturate(1.08) contrast(1.04);
+}
+
+body.season-winter:not(.playing) {
+  background:
+    radial-gradient(ellipse 80% 60% at 75% 10%, rgba(164, 218, 255, 0.22), transparent 65%),
+    radial-gradient(ellipse 70% 55% at 15% 85%, rgba(114, 198, 232, 0.16), transparent 60%),
+    linear-gradient(155deg, #162a38 0%, #112230 48%, #0c1a26 100%) !important;
+}
+
 /* Soft luminous framing: keep our 3 heroes + raven crystal-clear on left-center, rich dusk vignette strictly below for title & right behind glass menu */
 .panorama:before {
   background:

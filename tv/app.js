@@ -42,6 +42,52 @@
   let activeSlot = null, partyName = '', storeAvailable = true;
   $('sessionName').value = saves.defaultName();
 
+  function currentSeason() {
+    if (board && typeof board.getSeason === 'function') return board.getSeason();
+    const s = localStorage.getItem('mutalesye.season') || 'winter';
+    return s === 'summer' ? 'summer' : 'winter';
+  }
+  function seasonImg(url) {
+    if (!url || currentSeason() !== 'winter') return url;
+    return String(url)
+      .replace(/^assets\/tiles\//, 'assets/tiles-winter/')
+      .replace(/^assets\/camps\//, 'assets/camps-winter/')
+      .replace(/^assets\/terrain\/canopy\.webp$/, 'assets/terrain/canopy-winter.webp')
+      .replace(/^assets\/cover-hero\.jpg$/, 'assets/cover-hero-winter.jpg');
+  }
+  function syncSeasonClass() {
+    document.body.classList.toggle('season-winter', currentSeason() === 'winter');
+    const sb = document.getElementById('seasonNavBtn');
+    if (sb) {
+      const l = window.MutalesyeI18n?.lang || 'ru';
+      const wMap = { ru: '❄️ Зима', en: '❄️ Winter', es: '❄️ Invierno', de: '❄️ Winter', fr: '❄️ Hiver', pt: '❄️ Inverno', zh: '❄️ 冰雪', ja: '❄️ 冬' };
+      const sMap = { ru: '🌲 Лето', en: '🌲 Summer', es: '🌲 Verano', de: '🌲 Sommer', fr: '🌲 Été', pt: '🌲 Verão', zh: '🌲 夏日', ja: '🌲 夏' };
+      sb.textContent = currentSeason() === 'winter' ? (wMap[l] || wMap.en) : (sMap[l] || sMap.en);
+    }
+  }
+  function toggleGlobalSeason() {
+    const next = currentSeason() === 'winter' ? 'summer' : 'winter';
+    if (board && typeof board.setSeason === 'function') {
+      board.setSeason(next);
+    } else {
+      try { localStorage.setItem('mutalesye.season', next); } catch {}
+      window.dispatchEvent(new CustomEvent('mutalesye:seasonchange', { detail: next }));
+    }
+  }
+  syncSeasonClass();
+  {
+    const nav = document.querySelector('.mast nav');
+    if (nav && !document.getElementById('seasonNavBtn')) {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.id = 'seasonNavBtn';
+      sBtn.className = 'navbtn';
+      sBtn.onclick = toggleGlobalSeason;
+      nav.prepend(sBtn);
+      syncSeasonClass();
+    }
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -396,7 +442,7 @@
         window.MutalesyeHud?.pushLog?.({ actor: p.name, color: p.color, text: (hidden && cTitle ? cTitle + ' — ' : '') + state.lastEvent, grid: dstG });
         if (hidden && card) {
           window.ForestAudio?.card(tile.kind, feedback.notes.some(n => n.role === 'pig'));
-          window.MutalesyeHud?.showReplayToast?.({ actor: p.name, title: cTitle, text: state.lastEvent, image: card.image, grid: dstG });
+          window.MutalesyeHud?.showReplayToast?.({ actor: p.name, title: cTitle, text: state.lastEvent, image: seasonImg(card.image), grid: dstG });
         }
         save(); render();
       } else {
@@ -510,7 +556,7 @@
     openDialog(titleStr);
     dialog.classList.toggle('discovery', !!options.reveal);
     const fig = el('figure', 'card-figure'), cap = el('figcaption');
-    fig.append(art(card.image, titleStr));
+    fig.append(art(seasonImg(card.image), titleStr));
     const order = data.tiles.indexOf(card);
     const total = data.tiles.length;
     cap.append(el('div', 'eyebrow', atlas ? T('atlasCounter', { n: order + 1, total }) : options.reveal ? T('newDiscovery') : T('openTile')));
@@ -570,7 +616,7 @@
     samplesEl.replaceChildren();
     ['003', '078', '104'].forEach(id => {
       const card = cards.get(id), b = button('', 'sample', () => showCard(card, { atlas: true }));
-      b.append(art(card.image, cardName(card)), el('span', '', cardName(card)));
+      b.append(art(seasonImg(card.image), cardName(card)), el('span', '', cardName(card)));
       samplesEl.append(b);
     });
   }
@@ -1058,7 +1104,7 @@
       const hasHermitHere = state.players.some(pl => pl.heroes.some(hr => hr.pos === tile.index && hr.role === 'hermit'));
       cells[index] = {
         revealed: tile.revealed,
-        art: card?.image || (isCamp ? data.camps[tile.camp % data.camps.length].image : undefined),
+        art: seasonImg(card?.image || (isCamp ? data.camps[tile.camp % data.camps.length].image : undefined)),
         title: isCamp ? T('campOf', { name: player.name }) : (card ? cardName(card) : T('closedTile')),
         campColor: player?.color, deliveryCamp: !state.finished && tile.index === activePlayer.home && !!activeHero.cargo,
         isLeaderCamp: isCamp && maxScore > 0 && player.score === maxScore,
@@ -1088,7 +1134,7 @@
   function inspect(tile) {
     if (tile.camp !== null) {
       const p = state.players[tile.camp]; openDialog(T('campOf', { name: p.name }));
-      const fig = el('figure', 'card-figure'); fig.append(art(data.camps[p.id % data.camps.length].image));
+      const fig = el('figure', 'card-figure'); fig.append(art(seasonImg(data.camps[p.id % data.camps.length].image)));
       body.append(fig, el('h2', '', T('campOf', { name: p.name })), el('p', '', T('campStats', { score: p.score, scrolls: p.scrolls })));
       foot(button(T('toBoard'), 'primary', dismiss));
     } else if (tile.revealed) showCard(cards.get(tile.cardId));
@@ -1203,7 +1249,7 @@
       actorColor: activePlayer.color,
       cardKind: (hidden && tile.revealed) ? tile.kind : null,
       cardTitle: openedCardObj ? cardName(openedCardObj) : '',
-      cardImage: openedCardObj ? openedCardObj.image : '',
+      cardImage: openedCardObj ? seasonImg(openedCardObj.image) : '',
       eventText: state.lastEvent,
       avoided: feedback.notes.some(n => n.role === 'pig'),
       skills: feedback.notes,
@@ -1527,8 +1573,14 @@
     }
   });
 
-  // Live re-render everything when user switches language
+  // Live re-render everything when user switches season or language
+  window.addEventListener('mutalesye:seasonchange', () => {
+    syncSeasonClass();
+    renderSamples();
+    if (state) drawBoard();
+  });
   window.addEventListener('mutalesye:langchange', () => {
+    syncSeasonClass();
     refreshBotSelectI18n();
     for (let i = 0; i < 8; i++) {
       if (!customNames[i]) names[i] = T('squadN', { n: i + 1 });

@@ -531,13 +531,15 @@
       if (this.dustFx.length) this.schedule();
     }
     getSeason() {
-      const s = this.season || localStorage.getItem("mutalesye.season") || "summer";
-      return s === "winter" ? "winter" : "summer";
+      const s = this.season || localStorage.getItem("mutalesye.season") || "winter";
+      return s === "summer" ? "summer" : "winter";
     }
     setSeason(season) {
-      this.season = season === "winter" ? "winter" : "summer";
+      this.season = season === "summer" ? "summer" : "winter";
       try { localStorage.setItem("mutalesye.season", this.season); } catch {}
+      try { document.body.classList.toggle("season-winter", this.season === "winter"); } catch {}
       this.schedule();
+      try { window.dispatchEvent(new CustomEvent("mutalesye:seasonchange", { detail: this.season })); } catch {}
       return this.season;
     }
     toggleSeason() {
@@ -597,10 +599,18 @@
     ensureCanopySprites() {
       const winter = this.getSeason() === "winter";
       const cacheKey = winter ? "canopySpritesWinter" : "canopySprites";
+      if (winter) {
+        const realWinter = this.image("assets/terrain/canopy-winter.webp");
+        if (realWinter && !this._winterSpritesFromReal) {
+          this.canopySpritesWinter = null;
+          this._winterSpritesFromReal = true;
+        }
+      }
       if (this[cacheKey]) return this[cacheKey];
       const baseTerrain = this.image(this.model?.terrain || "assets/terrain/canopy.webp");
-      if (!baseTerrain) return null;
-      const terrain = winter ? this.ensureWinterTerrain(baseTerrain) : baseTerrain;
+      const winterImg = winter ? this.image("assets/terrain/canopy-winter.webp") : null;
+      if (!baseTerrain && !winterImg) return null;
+      const terrain = winter ? (winterImg || this.ensureWinterTerrain(baseTerrain)) : baseTerrain;
       const sprites = [];
       const size = 160;
       const tw = terrain.naturalWidth || terrain.width;
@@ -1749,9 +1759,10 @@
     }
     drawTerrain(g) {
       const ctx=this.context, {cols,rows}=this.model;
-      const baseTerrain=this.image(this.model.terrain || "assets/terrain/canopy.webp");
       const winter = this.getSeason() === "winter";
-      const terrain = (winter && baseTerrain) ? this.ensureWinterTerrain(baseTerrain) : baseTerrain;
+      const realWinter = winter ? this.image("assets/terrain/canopy-winter.webp") : null;
+      const baseTerrain = this.image(this.model.terrain || "assets/terrain/canopy.webp");
+      const terrain = winter ? (realWinter || (baseTerrain ? this.ensureWinterTerrain(baseTerrain) : null)) : baseTerrain;
       ctx.fillStyle=winter ? "#1d3242" : "#314530";ctx.fillRect(0,0,g.w,g.h);
       ctx.save();
       ctx.translate(g.left,g.top);ctx.scale(g.unit,g.unit);
@@ -1851,8 +1862,8 @@
         return;
       }
       ctx.drawImage(patch,cx-width/2,cy-width/2,width,width);
-      // Winter frost rim on open summer tiles so they harmonize naturally in Winter mode
-      if (this.getSeason() === "winter" && !cell.campColor) {
+      // Winter frost rim only if summer tile art is still showing in Winter mode
+      if (this.getSeason() === "winter" && !cell.campColor && !String(cell.art || "").includes("tiles-winter")) {
         const fg = ctx.createRadialGradient(cx, cy, s * 0.28, cx, cy, s * 0.68);
         fg.addColorStop(0, "rgba(215, 242, 255, 0)");
         fg.addColorStop(0.75, "rgba(196, 232, 252, 0.22)");

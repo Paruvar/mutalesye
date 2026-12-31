@@ -4,6 +4,14 @@
   const tiles=MUTALESYE_DATA.tiles;
   const cName = c => window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardTitle(c) : c.title;
   const tUI = (k, fb) => window.MutalesyeI18n ? (window.MutalesyeI18n.t(k) !== k ? window.MutalesyeI18n.t(k) : fb) : fb;
+  const getSeason = () => (localStorage.getItem('mutalesye.season') || 'winter') === 'summer' ? 'summer' : 'winter';
+  const seasonImg = url => {
+    if (!url || getSeason() !== 'winter') return url;
+    return String(url)
+      .replace(/^assets\/tiles\//, 'assets/tiles-winter/')
+      .replace(/^assets\/camps\//, 'assets/camps-winter/')
+      .replace(/^assets\/cover-hero\.jpg$/, 'assets/cover-hero-winter.jpg');
+  };
   const {chapters,heroNotes}=FOREST_BOOK;
   const article=document.getElementById('article');
   const contents=document.querySelector('.contents');
@@ -60,7 +68,14 @@
     groups.forEach(([name])=>select.append(opt(name,name)));select.value=filter.group;category.append(select);
     const scanBtn=elem('button','📷 Найти карточку по фото','catalog-scan-btn');scanBtn.type='button';
     scanBtn.onclick=()=>window.MutalesyeCardScanner?.open({assetPrefix:'./',mode:'rules'});
-    form.append(field,category,scanBtn);
+    const seasonBtn=elem('button',getSeason()==='winter'?'❄️ Тема: Зима':'🌲 Тема: Лето','catalog-scan-btn');seasonBtn.type='button';
+    seasonBtn.onclick=()=>{
+      const next=getSeason()==='winter'?'summer':'winter';
+      try{localStorage.setItem('mutalesye.season',next);}catch{}
+      seasonBtn.textContent=next==='winter'?'❄️ Тема: Зима':'🌲 Тема: Лето';
+      refresh();
+    };
+    form.append(field,category,seasonBtn,scanBtn);
     const counter=elem('p');counter.id='counter';counter.setAttribute('role','status');
     const grid=elem('div',null,'cards');article.append(form,counter,grid);
     function refresh(){
@@ -69,7 +84,7 @@
       const matches=tiles.filter(c=>(!filter.group||group(c)===filter.group) && (num!==null?Number(c.id)===num:norm(c.title+' '+cName(c)+' '+ForestGame.rule(c)+' '+group(c)).includes(term)));
       counter.textContent=matches.length+' / '+tiles.length;grid.replaceChildren();
       for(const c of matches){
-        const a=link('card-'+c.id,'');a.className='entry';const pic=img(c.image,'');pic.loading='lazy';
+        const a=link('card-'+c.id,'');a.className='entry';const pic=img(seasonImg(c.image),'');pic.loading='lazy';
         a.append(pic,elem('small','№ '+c.id+' · '+group(c)),elem('strong',cName(c)));grid.append(a);
       }
       if(!matches.length)grid.append(elem('p','С таким запросом карточек нет. Измените название, номер или действие.','empty'));
@@ -150,7 +165,7 @@
     title('№ '+c.id+' · '+ct);
     const head=elem('div',null,'card-head'),intro=elem('div');
     intro.append(elem('div','№ '+c.id+' · '+group(c),'rubric'),elem('h1',ct),elem('p',ForestGame.rule(c),'lead'));
-    head.append(img(c.image,ct),intro);article.append(head,elem('p',ForestScenes.line(c),'story'));
+    head.append(img(seasonImg(c.image),ct),intro);article.append(head,elem('p',ForestScenes.line(c),'story'));
     for(const [t,p] of cardNotes(c))section(t,p);
     const note=elem('details',null,'book-note');note.append(elem('summary','Правило печатного издания V5'),elem('p',c.effect));
     const dirs=c.marking?.directions_deg_clockwise_from_north,arrow=['↑','↗','→','↘','↓','↙','←','↖'];
