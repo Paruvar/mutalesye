@@ -242,7 +242,7 @@
         const bestItem = curLoot.includes('heart') ? 'heart' : curLoot.includes('crystal') ? 'crystal' : 'herb';
         candidates.push({
           type: 'takeNow', heroIndex: hi, item: bestItem,
-          score: bestItem === 'heart' ? 760 : bestItem === 'crystal' ? 540 : 210
+          score: bestItem === 'heart' ? (state.heartBonus3 ? 940 : 760) : bestItem === 'crystal' ? 540 : 210
         });
       }
 

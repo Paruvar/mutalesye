@@ -371,6 +371,88 @@
       this.crystalFlights.push({ from: fromIndex, to: toIndex, isHeart: !!isHeart, start: performance.now() });
       this.schedule();
     }
+    setReducedMotion(flag) {
+      this.compactMotion = !!flag || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      this.schedule();
+    }
+    highlightHint(gridIndex) {
+      if (gridIndex == null || gridIndex < 0) { this.hintBeacon = null; return; }
+      this.hintBeacon = { index: gridIndex, start: performance.now(), until: performance.now() + 4800 };
+      this.schedule();
+    }
+    popText(gridIndex, text, color = '#ffe596') {
+      if (gridIndex == null || gridIndex < 0 || !text) return;
+      if (!this.floatPopups) this.floatPopups = [];
+      this.floatPopups.push({ index: gridIndex, text: String(text), color, start: performance.now() });
+      this.schedule();
+    }
+    drawStepTrail(grid, time) {
+      if (!this.stepTrail || !this.stepTrail.length) return;
+      const ctx = this.context, cols = this.model.cols, s = grid.unit;
+      const alive = [];
+      ctx.save();
+      for (const tr of this.stepTrail) {
+        const age = time - tr.start;
+        if (age > 9000) continue;
+        alive.push(tr);
+        const a = Math.max(0, 1 - age / 9000) * 0.45;
+        const cx = grid.left + (tr.index % cols + 0.5) * s;
+        const cy = grid.top + (Math.floor(tr.index / cols) + 0.58) * s;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#e7f8c2';
+        ctx.beginPath(); ctx.arc(cx - s * 0.08, cy, Math.max(2, s * 0.036), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + s * 0.08, cy - s * 0.06, Math.max(2, s * 0.032), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      this.stepTrail = alive;
+    }
+    drawHintBeacon(grid, time) {
+      const hb = this.hintBeacon;
+      if (!hb) return;
+      if (time >= hb.until) { this.hintBeacon = null; return; }
+      const cols = this.model.cols, s = grid.unit, ctx = this.figures;
+      const cx = grid.left + (hb.index % cols + 0.5) * s;
+      const cy = grid.top + (Math.floor(hb.index / cols) + 0.5) * s;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 0.008);
+      const fade = Math.min(1, (hb.until - time) / 600);
+      ctx.save();
+      ctx.globalAlpha = (0.55 + pulse * 0.45) * fade;
+      ctx.strokeStyle = '#ffe588';
+      ctx.shadowColor = '#ffcf5c';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = Math.max(2.6, s * 0.042);
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * (0.36 + pulse * 0.10), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = Math.max(14, Math.round(s * 0.24)) + 'px system-ui';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('💡', cx, cy - s * (0.36 + pulse * 0.08));
+      ctx.restore();
+      this.schedule();
+    }
+    drawFloatingPopups(grid, time) {
+      if (!this.floatPopups || !this.floatPopups.length) return;
+      const ctx = this.figures, cols = this.model.cols, s = grid.unit;
+      const alive = [];
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const fp of this.floatPopups) {
+        const t = clamp((time - fp.start) / 1150, 0, 1);
+        if (t >= 1) continue;
+        alive.push(fp);
+        const cx = grid.left + (fp.index % cols + 0.5) * s;
+        const cy = grid.top + (Math.floor(fp.index / cols) + 0.25) * s - t * s * 0.62;
+        ctx.globalAlpha = Math.sin(Math.min(1, t * 4) * Math.PI * 0.5) * (1 - Math.pow(t, 2));
+        ctx.font = '800 ' + Math.max(13, Math.round(s * 0.23)) + 'px system-ui, sans-serif';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8, 22, 18, 0.9)';
+        ctx.strokeText(fp.text, cx, cy);
+        ctx.fillStyle = fp.color;
+        ctx.fillText(fp.text, cx, cy);
+      }
+      ctx.restore();
+      this.floatPopups = alive;
+      if (this.floatPopups.length) this.schedule();
+    }
     drawCrystalFlights(grid, time) {
       if (!this.crystalFlights || !this.crystalFlights.length) return;
       const ctx = this.figures, cols = this.model.cols, s = grid.unit;
@@ -1444,6 +1526,12 @@
     }
     queueStep(from,to,isFlight=false) {
       this.pendingStep=null;
+      this.hintBeacon=null;
+      if(!this.stepTrail) this.stepTrail=[];
+      if(from>=0) {
+        this.stepTrail.push({ index: from, start: performance.now() });
+        if(this.stepTrail.length > 4) this.stepTrail.shift();
+      }
       if(this.compactMotion || !this.model?.cells[from] || !this.model.cells[to] || from===to)return;
       const cols=this.model.cols, dx=from%cols-to%cols,dy=Math.floor(from/cols)-Math.floor(to/cols);
       const dist = Math.max(Math.abs(dx),Math.abs(dy));
@@ -1612,6 +1700,7 @@
         else this.drawClearing(cell,i,x,y,unit,time);
       }
       for(const {i,x,y,cell} of visible) this.drawTarget(cell,i,x,y,unit);
+      this.drawStepTrail(grid,time);
       this.drawGroundLights(grid,time,visible);
       if (this.gl) {
         if(this.rebuildPieces) this.gl.populate(this.model,p=>!!this.image(p.sprite));
@@ -1633,7 +1722,7 @@
         const step=this.step?.to===i ? {x:unit*this.step.dx*(1-phase), y:unit*this.step.dy*(1-phase), hop, squash, tilt, isFlight: !!this.step.isFlight} : null;
         this.drawFigures(cell,x,y,unit,step,time);
       }
-      for(const {cell,x,y} of visible)if(cell.campColor)this.drawFlag(cell.campColor,x,y,unit,cell.deliveryCamp,time);
+      for(const {cell,x,y} of visible)if(cell.campColor)this.drawFlag(cell.campColor,x,y,unit,cell.deliveryCamp,time,!!cell.isLeaderCamp);
       if(this.step){
         if(k<1)this.schedule();
         else { this.spawnLandingDust(this.step.to); this.step=null; }
@@ -1642,6 +1731,8 @@
       this.drawArrival(grid,time);
       this.drawMagicFx(grid,time);
       this.drawCrystalFlights(grid,time);
+      this.drawHintBeacon(grid,time);
+      this.drawFloatingPopups(grid,time);
       this.drawClouds(grid,time);
       this.drawSunlight(grid,time,visible);
       this.tellView(grid);
@@ -1863,10 +1954,16 @@
       }
       ctx.restore();
     }
-    drawFlag(color,x,y,s,deliveryCamp,time=0) {
+    drawFlag(color,x,y,s,deliveryCamp,time=0,isLeaderCamp=false) {
       const ctx=this.figures,flagUnit=Math.max(34,s);
       const wave = Math.sin((time || 0) * 0.0042 + x * 0.02) * 0.024;
       ctx.save();ctx.translate(x+s*.07,y+s*.17);ctx.scale(flagUnit,flagUnit);
+      if (isLeaderCamp && !deliveryCamp) {
+        ctx.save();ctx.translate(.08,-.23 + wave * 0.4);
+        ctx.fillStyle="#ffe27a";ctx.strokeStyle="#4d3712";ctx.lineWidth=.02;
+        ctx.beginPath();ctx.moveTo(-.09,.05);ctx.lineTo(-.10,-.05);ctx.lineTo(-.04,0);ctx.lineTo(0,-.07);ctx.lineTo(.04,0);ctx.lineTo(.10,-.05);ctx.lineTo(.09,.05);ctx.closePath();
+        ctx.fill();ctx.stroke();ctx.restore();
+      }
       if (deliveryCamp) {
         ctx.save();ctx.translate(0,-.23 + wave * 0.6);
         ctx.beginPath();ctx.moveTo(0,-.12);ctx.lineTo(.035,-.036);ctx.lineTo(.108,0);ctx.lineTo(.035,.033);

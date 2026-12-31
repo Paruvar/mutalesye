@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v2.0.0 — Master Edition 100-Parameter Upgrade) */
-const CACHE_NAME = 'mutalesye-v2.0.0';
+/* Mutalesye Offline PWA Service Worker (v3.0.0 — Grand Forest Edition +100 Parameters) */
+const CACHE_NAME = 'mutalesye-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,7 @@ const CORE_ASSETS = [
   './victory-card.js',
   './hud-widgets.js',
   './progression.js',
+  './grand-features.js',
   './app.js',
   './dice3d.js',
   './rules-guide.js',

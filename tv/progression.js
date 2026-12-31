@@ -22,7 +22,13 @@
     { id: 'daily_champ',  icon: '📅', coins: 50,  ru: ['Покоритель дня', 'Пройдите ежедневное испытание «Лес дня»'], en: ['Daily Champion', 'Complete a Daily Forest challenge'] },
     { id: 'online_friend',icon: '🌐', coins: 40,  ru: ['Дружеская связь', 'Сыграйте онлайн-партию по ссылке или коду'], en: ['Forest Bond', 'Play an online match with a friend'] },
     { id: 'atlas_25',     icon: '📖', coins: 40,  ru: ['Юный следопыт', 'Соберите в коллекции 25 разных карточек'], en: ['Young Pathfinder', 'Discover 25 unique forest cards'] },
-    { id: 'atlas_60',     icon: '👑', coins: 100, ru: ['Великий картограф', 'Соберите в коллекции 60 разных карточек'], en: ['Grand Cartographer', 'Discover 60 unique forest cards'] }
+    { id: 'atlas_60',     icon: '👑', coins: 100, ru: ['Великий картограф', 'Соберите в коллекции 60 разных карточек'], en: ['Grand Cartographer', 'Discover 60 unique forest cards'] },
+    { id: 'peace_keeper', icon: '🕊️', coins: 25,  ru: ['Хранитель мира', 'Завершите партию в режиме «Мирный лес»'], en: ['Peace Keeper', 'Finish a match in Peaceful Forest mode'] },
+    { id: 'blitz_runner', icon: '⚡', coins: 35,  ru: ['Молния леса', 'Завершите быструю партию «Блиц 10 кругов»'], en: ['Forest Blitz', 'Complete a 10-round Blitz match'] },
+    { id: 'oracle_seeker',icon: '💡', coins: 15,  ru: ['Советник чащи', 'Воспользуйтесь подсказкой Лесного Оракула'], en: ['Oracle Seeker', 'Ask the Forest Oracle for tactical advice'] },
+    { id: 'heart_triple', icon: '💎', coins: 60,  ru: ['Легендарное Сердце', 'Доставьте Сердце Леса в режиме «×3»'], en: ['Triple Heart Legend', 'Deliver the Forest Heart in ×3 mode'] },
+    { id: 'atlas_100',    icon: '🌟', coins: 150, ru: ['Магистр Атласа', 'Соберите в коллекции 100 разных карточек'], en: ['Atlas Master', 'Discover 100 unique forest cards'] },
+    { id: 'veteran_5',    icon: '🏕️', coins: 65,  ru: ['Бывалый следопыт', 'Завершите 5 полных партий в Муталесье'], en: ['Seasoned Scout', 'Complete 5 matches of Mutalesye'] }
   ];
 
   const I18N = {
@@ -345,8 +351,21 @@
       if (prog.discovered.length >= 1) unlock('first_step');
       if (prog.discovered.length >= 25) unlock('atlas_25');
       if (prog.discovered.length >= 60) unlock('atlas_60');
+      if (prog.discovered.length >= 100) unlock('atlas_100');
     }
     return isNew;
+  }
+
+  function mergeExternal(ext) {
+    if (!ext || typeof ext !== 'object') return;
+    if (Array.isArray(ext.unlocked)) prog.unlocked = Array.from(new Set([...prog.unlocked, ...ext.unlocked.map(String)]));
+    if (Array.isArray(ext.discovered)) prog.discovered = Array.from(new Set([...prog.discovered, ...ext.discovered.map(String)]));
+    if (ext.dailyBest && typeof ext.dailyBest === 'object') {
+      for (const [k, v] of Object.entries(ext.dailyBest)) {
+        if (!prog.dailyBest[k] || (v && v.score > prog.dailyBest[k].score)) prog.dailyBest[k] = v;
+      }
+    }
+    saveProg();
   }
 
   function recordDailyResult(dateKey, score, round, won) {
@@ -424,8 +443,10 @@
   // ==================== JOURNAL & ACHIEVEMENTS MODAL ====================
   let modal = null;
   let dailyStartCb = null;
+  let activeTab = 'awards';
 
-  function openModal() {
+  function openModal(initialTab) {
+    if (initialTab) activeTab = initialTab;
     ensureStyles();
     if (!modal) {
       modal = document.createElement('div');
@@ -452,6 +473,13 @@
         </div>
       </div>`;
     }).join('');
+    const gf = window.MutalesyeGrand;
+    const tabsHtml = gf ? `
+      <div class="gf-tabs" role="tablist">
+        <button type="button" class="gf-tab${activeTab === 'awards' ? ' is-active' : ''}" data-tab="awards">${gf.t('tabAwards')} (${prog.unlocked.length}/${ACHIEVEMENTS.length})</button>
+        <button type="button" class="gf-tab${activeTab === 'hof' ? ' is-active' : ''}" data-tab="hof">${gf.t('tabHof')}</button>
+        <button type="button" class="gf-tab${activeTab === 'a11y' ? ' is-active' : ''}" data-tab="a11y">${gf.t('tabA11y')}</button>
+      </div>` : '';
 
     modal.innerHTML = `
       <div class="pr-shell">
@@ -462,7 +490,14 @@
           </div>
           <button type="button" class="pr-close" id="prCloseBtn" aria-label="${pt('close')}">✕</button>
         </header>
-        <div class="pr-body">
+        ${tabsHtml}
+        <div class="pr-body" id="prModalBody"></div>
+      </div>
+    `;
+    modal.querySelector('#prCloseBtn').onclick = () => { modal.hidden = true; };
+    const bodyEl = modal.querySelector('#prModalBody');
+    if (activeTab === 'awards' || !gf) {
+      bodyEl.innerHTML = `
           <section class="pr-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong>📅 ${pt('dailyBtn')} (${today})</strong>
@@ -482,14 +517,17 @@
             <strong>🏅 ${pt('achTitle', { n: prog.unlocked.length, total: ACHIEVEMENTS.length })}</strong>
             <div class="pr-ach-grid">${achHtml}</div>
           </section>
-        </div>
-      </div>
-    `;
-    modal.querySelector('#prCloseBtn').onclick = () => { modal.hidden = true; };
-    modal.querySelector('#prStartDailyBtn').onclick = () => {
-      modal.hidden = true;
-      dailyStartCb?.(today);
-    };
+      `;
+      bodyEl.querySelector('#prStartDailyBtn').onclick = () => {
+        modal.hidden = true;
+        dailyStartCb?.(today);
+      };
+    } else {
+      gf.renderTab(activeTab, bodyEl);
+    }
+    modal.querySelectorAll('.gf-tab').forEach(btn => {
+      btn.onclick = () => openModal(btn.dataset.tab);
+    });
     modal.hidden = false;
   }
 
@@ -545,6 +583,7 @@
     unlock,
     recordCardDiscovered,
     recordDailyResult,
+    mergeExternal,
     setTurnTimerSec,
     cycleTurnTimer,
     getTurnTimerSec,

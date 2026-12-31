@@ -153,7 +153,8 @@
     const state = {version:VERSION,seed,size,target,cols:w+2,rows:h+2,round:1,active:0,
       acted:false,finished:false,finalRound:null,winners:[],consecutivePasses:0,
       lastEvent:tr('eng.start',null,'Выберите героя и соседнюю клетку.'),rng:seedNumber(seed),tiles:makeBoard(w,h,size,gates),players:[],
-      peaceful:!!options.peaceful,maxRounds:options.maxRounds?Number(options.maxRounds):null};
+      peaceful:!!options.peaceful,maxRounds:options.maxRounds?Number(options.maxRounds):null,
+      heartBonus3:!!options.heartBonus3,luckyEngineer:!!options.luckyEngineer};
     dealCards(state,cards,gates);
     for (let i=0; i<count; i++) {
       const home = size+i;
@@ -314,7 +315,7 @@
       h.cargo=0; p.scrolls++;
       events.push(tr('eng.deliveredHerb',null,'Мешочек доставлен. Запас лагеря пополнен на один свиток спасения.'));
     } else if (h.cargo) {
-      const value=s.target===null && h.cargo===3 ? 1 : h.cargo;
+      const value=(s.target===null && !s.heartBonus3 && h.cargo===3) ? 1 : h.cargo;
       p.score+=value; h.cargo=0;
       events.push(tr('eng.deliveredCrystal',{n:value},'Добыча в лагере: +'+value+'.'));
       if (s.target!==null && p.score>=s.target && s.finalRound===null) {
@@ -384,7 +385,7 @@
           s.pickupHero=i;
           events.push(tr('eng.lootPrompt',null,'Возьмите один предмет или оставьте находки на поляне.'));
         }
-        if (first && h.role==='engineer' && random(s)<1/3){
+        if (first && h.role==='engineer' && random(s)<(s.luckyEngineer ? 2/3 : 1/3)){
           const [found]=exploreNearby(s,t,p,1,events);
           if(found)onSkill?.('engineer',tr('eng.engineerSkill',null,'Разведана соседняя клетка'),found);
         }

@@ -659,6 +659,7 @@
       }
     });
     render(); board.focusHero(false); window.scrollTo(0, 0);
+    window.MutalesyeGrand?.applyPrefs?.(board);
     window.MutalesyeHud?.clearLog?.();
     if (!window.MutalesyeOnline?.isActive?.()) {
       setTimeout(() => window.MutalesyeHud?.startTutorial?.(false), 650);
@@ -668,6 +669,17 @@
   $('larger').onclick = () => board?.zoomBy(1.25);
   $('fit').onclick = () => board?.resetView();
   $('follow').onclick = () => board?.focusHero();
+  if ($('oracleBtn')) {
+    $('oracleBtn').onclick = () => {
+      if (!state || state.finished || !myTurn() || window.MutalesyeBot?.isCurrentTurnBot?.(state)) return;
+      window.MutalesyeGrand?.showOracle?.(state, {
+        toGrid, board,
+        selectHero: idx => { heroIndex = idx; mode = 'move'; render(); },
+        heroLabelFn: heroLabel,
+        cardTitleFn: t => (t.cardId && cards.get(t.cardId) ? cardName(cards.get(t.cardId)) : T('openTile'))
+      });
+    };
+  }
   $('startForm').onsubmit = e => {
     e.preventDefault(); dismiss(); cancelBotTurn();
     partyName = $('sessionName').value.trim() || saves.defaultName(); activeSlot = null;
@@ -687,7 +699,9 @@
       size: Number($('mapSize').value),
       peaceful: !!$('modPeaceful')?.checked,
       maxRounds: $('modBlitz')?.checked ? 10 : null,
-      startScroll: !!$('modScroll')?.checked
+      startScroll: !!$('modScroll')?.checked,
+      heartBonus3: !!$('modHeart3')?.checked,
+      luckyEngineer: !!$('modLuckyEng')?.checked
     };
     if (rawSeed) opts.seed = rawSeed;
     state = game.create(opts, data.tiles);
@@ -734,6 +748,7 @@
     window.MutalesyeProgress?.stopTurnTimer?.();
     document.title = T('title') + ' · ' + T('brand');
     window.MutalesyeHud?.hideAll?.();
+    window.MutalesyeGrand?.syncHud?.(null, {});
     if (window.MutalesyeOnline?.isInRoom()) window.MutalesyeOnline.leaveRoom();
     dismiss(); state = null; activeSlot = null; $('sessionName').value = saves.defaultName();
     $('table').hidden = true; $('lobby').hidden = false; document.body.classList.remove('playing');
@@ -988,6 +1003,12 @@
         window.MutalesyeHud.startTutorial(true);
       }));
     }
+    if (window.MutalesyeGrand) {
+      docsGrid.append(button(window.MutalesyeGrand.t('keysBtn'), 'secondary pm-chip', () => {
+        dismiss();
+        window.MutalesyeGrand.openShortcutsModal();
+      }));
+    }
     const utilRow = el('div', 'pm-util-row');
     const seedPrefix = (curLang === 'ru') ? '🌱 Зерно карты: ' : '🌱 Map Seed: ';
     const seedBtn = button(seedPrefix + state.seed, 'secondary pm-seed-btn', async () => {
@@ -1027,6 +1048,7 @@
     const cells = Array(state.rows * state.cols).fill(null);
     const activePlayer = state.players[state.active], activeHero = activePlayer.heroes[heroIndex];
     gridToTile = Array(cells.length).fill(null);
+    const maxScore = Math.max(...state.players.map(pl => pl.score));
     for (const tile of state.tiles) {
       const isCamp = tile.camp !== null;
       const player = isCamp ? state.players[tile.camp] : null;
@@ -1039,6 +1061,7 @@
         art: card?.image || (isCamp ? data.camps[tile.camp % data.camps.length].image : undefined),
         title: isCamp ? T('campOf', { name: player.name }) : (card ? cardName(card) : T('closedTile')),
         campColor: player?.color, deliveryCamp: !state.finished && tile.index === activePlayer.home && !!activeHero.cargo,
+        isLeaderCamp: isCamp && maxScore > 0 && player.score === maxScore,
         hermitProtected: hasHermitHere,
         portalKind: (tile.revealed && (tile.kind === 'portal' || tile.kind === 'cave')) ? tile.kind : null,
         herbs: tile.herbs || 0, pieces: [], crystal: tile.crystals + (tile.special ? 3 : 0)
@@ -1139,6 +1162,7 @@
       if (!wasDelay && activeHero.delay) {
         window.MutalesyeVictory?.recordEvent?.(state, state.active, 'traps');
         board?.trapShake?.();
+        board?.popText?.(toGrid(tile), '🕳️', '#ffae8a');
       }
       const cardInfo = tile.cardId ? cards.get(tile.cardId) : null;
       const tName = ((cardInfo?.title || '') + ' ' + (tile.kind || '')).toLowerCase();
@@ -1152,9 +1176,16 @@
     const heroNowGrid = toGrid(state.tiles[activeHero.pos]);
     const delivered = activePlayer.score > prevScore || activePlayer.scrolls > prevScrolls;
     if (activePlayer.score > prevScore) {
+      const gained = activePlayer.score - prevScore;
       window.MutalesyeSkins?.awardCrystal();
-      if (prevCargo === 3) window.MutalesyeProgress?.unlock?.('forest_heart');
+      if (prevCargo === 3) {
+        window.MutalesyeProgress?.unlock?.('forest_heart');
+        window.MutalesyeGrand?.recordHeartDelivered?.(!!state.heartBonus3);
+      }
       board.flyCrystal(start, heroNowGrid, prevCargo === 3);
+      board.popText?.(heroNowGrid, prevCargo === 3 ? `+${gained} 💖` : `+${gained} 💎`, prevCargo === 3 ? '#ffd977' : '#8ef4ff');
+    } else if (activePlayer.scrolls > prevScrolls) {
+      board.popText?.(heroNowGrid, `+${activePlayer.scrolls - prevScrolls} 📜`, '#c7f5a8');
     }
     if (delivered) {
       window.ForestAudio?.deliver(activePlayer.score);
@@ -1221,6 +1252,7 @@
       if (state.dailyDate) {
         window.MutalesyeProgress?.recordDailyResult?.(state.dailyDate, state.players[0]?.score || 0, state.round, humanWonVsBot);
       }
+      window.MutalesyeGrand?.recordMatch?.(state, { humanWon: won && (!Array.isArray(state.bots) || humanWonVsBot), humanSeat: mySeat });
     }
     window.ForestAudio?.victory();
     openDialog(T('winnersBtn'));
@@ -1340,7 +1372,8 @@
     state.players.forEach(pl => {
       const chip = button('', 'team-score-chip' + (pl.id === state.active ? ' is-active' : ''), () => $('scoreBtn').click());
       chip.style.setProperty('--chip-team', pl.color);
-      chip.append(el('span', 'chip-dot'), el('span', 'chip-name', pl.name), el('strong', 'chip-val', '💎 ' + pl.score));
+      const emb = window.MutalesyeGrand ? el('span', 'cb-emblem', window.MutalesyeGrand.emblem(pl.id)) : null;
+      chip.append(el('span', 'chip-dot'), ...(emb ? [emb] : []), el('span', 'chip-name', pl.name), el('strong', 'chip-val', '💎 ' + pl.score));
       scoreBar.append(chip);
     });
     hideSkillTip();
@@ -1414,6 +1447,7 @@
     if (h.cargo && !state.finished && myTurn()) action(T('showCamp'), 'secondary locate-camp', () => board.panToCell(toGrid(state.tiles[p.home])));
     drawBoard();
     window.MutalesyeHud?.sync?.(state, heroIndex, g => board?.panToCell?.(g, true));
+    window.MutalesyeGrand?.syncHud?.(state, { toGrid, board });
     // Tab title turn alert for online play + optional soft turn timer
     if (window.MutalesyeOnline?.isActive?.() && !state.finished) {
       document.title = myTurn() ? ('✨ ' + window.MutalesyeOnline.t('yourTurnToast') + ' · ' + T('title')) : (T('title') + ' · ' + T('brand'));
@@ -1451,16 +1485,20 @@
       const b = $('modBlitzLbl'); if (b) b.textContent = window.MutalesyeProgress.t('modeBlitz');
       const s = $('modScrollLbl'); if (s) s.textContent = window.MutalesyeProgress.t('modeScroll');
     }
+    if (window.MutalesyeGrand) {
+      const h3 = $('modHeart3Lbl'); if (h3) h3.textContent = window.MutalesyeGrand.t('modeHeart3');
+      const le = $('modLuckyEngLbl'); if (le) le.textContent = window.MutalesyeGrand.t('modeLuckyEng');
+    }
   }
   refreshBotSelectI18n();
   window.MutalesyeProgress?.mountNavAndLobby?.(startDailyForest);
 
-  // Desktop power-user keyboard shortcuts (1-6 select hero, Space center, R radar, L log, M menu)
+  // Desktop power-user keyboard shortcuts (1-6 hero, Space center, H oracle, C crystal, F fit/follow, R radar, L log, M menu, Enter end turn, ? help)
   document.addEventListener('keydown', e => {
     if (!state || $('table').hidden || dialog.open) return;
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (document.querySelector('#onlineModal:not([hidden]), #skinsModal:not([hidden]), #dice3dModal:not([hidden]), #rulesGuideModal:not([hidden]), #progressionModal:not([hidden])')) return;
+    if (document.querySelector('#onlineModal:not([hidden]), #skinsModal:not([hidden]), #dice3dModal:not([hidden]), #rulesGuideModal:not([hidden]), #progressionModal:not([hidden]), #shortcutsModal:not([hidden])')) return;
     const k = e.key.toLowerCase();
     if (k >= '1' && k <= '6') {
       const idx = Number(k) - 1;
@@ -1468,6 +1506,18 @@
       if (heroes && heroes[idx]) { e.preventDefault(); heroes[idx].click(); }
     } else if (e.code === 'Space') {
       e.preventDefault(); board?.focusHero?.(true);
+    } else if (k === 'h' || k === 'р') {
+      e.preventDefault(); $('oracleBtn')?.click();
+    } else if (k === 'c' || k === 'с') {
+      e.preventDefault(); window.MutalesyeGrand?.cycleCrystalCamera?.(state, { toGrid, board });
+    } else if (k === 'f' || k === 'а') {
+      e.preventDefault();
+      if ($('fit').getAttribute('aria-pressed') === 'true') $('follow').click();
+      else $('fit').click();
+    } else if (e.key === 'Enter' && state.acted && state.pickupHero == null && myTurn() && !state.finished) {
+      e.preventDefault(); endTurn();
+    } else if (e.key === '?') {
+      e.preventDefault(); window.MutalesyeGrand?.openShortcutsModal?.();
     } else if (k === 'r' || k === 'к') {
       $('radarToggleBtn')?.click();
     } else if (k === 'l' || k === 'д') {
