@@ -476,6 +476,11 @@
       const cur = this.getWeatherMode();
       return this.setWeatherMode(order[(order.indexOf(cur) + 1) % order.length]);
     }
+    trapShake() {
+      if (this.compactMotion) return;
+      this.shakeUntil = performance.now() + 220;
+      this.schedule();
+    }
     ensureWinterTerrain(terrain) {
       if (this.winterTerrainCanvas) return this.winterTerrainCanvas;
       const c = document.createElement("canvas");
@@ -1272,6 +1277,40 @@
         }
         ctx.restore();
       }
+
+      // 6d. Off-Screen Delivery Camp Compass (guides hero carrying crystal/herb back home!)
+      if (this.model && grid) {
+        const campIdx = this.model.cells.findIndex(c => c && c.deliveryCamp);
+        if (campIdx >= 0) {
+          const cc = campIdx % this.model.cols, cr = Math.floor(campIdx / this.model.cols);
+          const tx = grid.left + (cc + 0.5) * grid.unit;
+          const ty = grid.top + (cr + 0.5) * grid.unit;
+          const padX = 56, padY = 82;
+          if (tx < padX || tx > w - padX || ty < padY || ty > h - padY) {
+            const ang = Math.atan2(ty - h * 0.5, tx - w * 0.5);
+            const rx = Math.max(40, w * 0.5 - padX), ry = Math.max(40, h * 0.5 - padY);
+            const scale = Math.min(Math.abs(rx / (Math.cos(ang) || 1e-4)), Math.abs(ry / (Math.sin(ang) || 1e-4)));
+            const bx = clamp(w * 0.5 + Math.cos(ang) * scale, padX, w - padX);
+            const by = clamp(h * 0.5 + Math.sin(ang) * scale, padY, h - padY);
+            const pulse = 0.84 + 0.16 * Math.sin(now * 0.005);
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = "rgba(16, 40, 34, 0.90)";
+            ctx.strokeStyle = "#ffe394";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.fillStyle = "#ffe394";
+            ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(16, -6); ctx.lineTo(16, 6); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            ctx.font = "15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("🏕️", 0, 1);
+            ctx.restore();
+          }
+        }
+      }
       ctx.restore();
     }
     ensureFireflySprites() {
@@ -1468,7 +1507,18 @@
       const current=this.boundCamera(this.cx,this.cy,this.zoom,a);
       this.cx=current.cx; this.cy=current.cy;
       const unit=a.fit*this.zoom;
-      return {...a,unit,left:a.sx-unit*this.cx,top:a.sy-unit*this.cy,dpr:Math.min(window.devicePixelRatio||1,2)};
+      let sxOff = 0, syOff = 0;
+      if (this.shakeUntil && !this.compactMotion) {
+        const rem = this.shakeUntil - performance.now();
+        if (rem > 0) {
+          const amp = (rem / 220) * 3.5;
+          sxOff = Math.sin(rem * 0.45) * amp;
+          syOff = Math.cos(rem * 0.62) * amp * 0.7;
+        } else {
+          this.shakeUntil = 0;
+        }
+      }
+      return {...a,unit,left:a.sx-unit*this.cx+sxOff,top:a.sy-unit*this.cy+syOff,dpr:Math.min(window.devicePixelRatio||1,2)};
     }
     setView(cx,cy,zoom,mode,animate) {
       const a=this.aperture();
@@ -1745,6 +1795,24 @@
         ctx.setLineDash([s * 0.09, s * 0.06]);
         ctx.beginPath(); ctx.arc(cx, cy, s * 0.45, now * 0.0006, now * 0.0006 + Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Ambient swirling motes over revealed Portals & Caves (subtle always-on magic cue!)
+      if (cell.revealed && cell.portalKind && !this.compactMotion) {
+        const cx = x + s * 0.5, cy = y + s * 0.52;
+        const pCol = cell.portalKind === 'portal' ? '#d4a6ff' : '#82ecff';
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let sp = 0; sp < 3; sp++) {
+          const ang = now * 0.0018 + sp * (Math.PI * 2 / 3) + index * 0.5;
+          const r = s * (0.24 + 0.05 * Math.sin(now * 0.003 + sp));
+          const px = cx + Math.cos(ang) * r;
+          const py = cy + Math.sin(ang) * r * 0.74;
+          ctx.globalAlpha = 0.42 + 0.28 * Math.sin(now * 0.004 + sp * 2);
+          ctx.fillStyle = pCol;
+          ctx.beginPath(); ctx.arc(px, py, Math.max(1.6, s * 0.026), 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
 

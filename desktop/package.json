@@ -1,6 +1,6 @@
 {
   "name": "mutalesye-desktop",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "description": "Mutalesye (Муталесье) — Enchanted Forest Tabletop Board Game for macOS, Windows & Linux / Steam",
   "main": "main.js",
   "scripts": {

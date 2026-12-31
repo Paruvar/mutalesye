@@ -156,6 +156,7 @@
   }
 
   function isCellSafe(state, tileIndex) {
+    if (state?.peaceful) return true;
     const t = state.tiles[tileIndex];
     if (!t) return true;
     if (['fortress', 'sanctuary', 'shelter'].includes(t.kind) || t.camp !== null) return true;
@@ -258,11 +259,12 @@
         // 1) Carrying cargo -> race back to camp or home teleport!
         if (h.cargo) {
           const isCrystal = h.cargo !== 'herb';
+          const blitzRush = (state.maxRounds && state.round >= state.maxRounds - 2) ? 380 : 0;
           if (toIdx === p.home || (t.revealed && t.kind === 'home')) {
-            sc += isCrystal ? 1200 : 620;
+            sc += (isCrystal ? 1200 : 620) + blitzRush;
           } else {
             const newDist = distHome[toIdx];
-            if (newDist < curDistHome) sc += (isCrystal ? 360 : 190) + (curDistHome - newDist) * 75;
+            if (newDist < curDistHome) sc += (isCrystal ? 360 : 190) + blitzRush * 0.5 + (curDistHome - newDist) * 75;
             else if (newDist === curDistHome) sc += 20;
             else sc -= 95;
             // Slight bonus for stepping on safe shelter when carrying crystal

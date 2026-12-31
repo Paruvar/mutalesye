@@ -1,5 +1,5 @@
-/* Mutalesye Offline PWA Service Worker (v1.5.1 — Living Forest Weather: Rain + Starfall) */
-const CACHE_NAME = 'mutalesye-v1.5.1';
+/* Mutalesye Offline PWA Service Worker (v2.0.0 — Master Edition 100-Parameter Upgrade) */
+const CACHE_NAME = 'mutalesye-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,7 @@ const CORE_ASSETS = [
   './bot.js',
   './victory-card.js',
   './hud-widgets.js',
+  './progression.js',
   './app.js',
   './dice3d.js',
   './rules-guide.js',

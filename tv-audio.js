@@ -683,6 +683,19 @@
       tone(523.25, 0, 0.18, 'sine', 0.08, 659.25);
     },
 
+    achievement() {
+      haptic('deliver');
+      if (!ensureContext()) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tone(f, i * 0.075, 0.42, 'triangle', 0.17);
+      });
+    },
+
+    timerTick() {
+      if (!ensureContext()) return;
+      tone(760, 0, 0.035, 'triangle', 0.09, 520);
+    },
+
     victory() {
       haptic('deliver');
       if (!ensureContext()) return;

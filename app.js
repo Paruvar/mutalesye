@@ -682,7 +682,13 @@
         }
       }
     }
-    const opts = { players: plNames, size: Number($('mapSize').value) };
+    const opts = {
+      players: plNames,
+      size: Number($('mapSize').value),
+      peaceful: !!$('modPeaceful')?.checked,
+      maxRounds: $('modBlitz')?.checked ? 10 : null,
+      startScroll: !!$('modScroll')?.checked
+    };
     if (rawSeed) opts.seed = rawSeed;
     state = game.create(opts, data.tiles);
     if (botModeVal !== 'off') {
@@ -692,6 +698,21 @@
     applyEquippedSkins(state);
     heroIndex = 0; mode = 'move'; save(); showGame();
   };
+
+  function startDailyForest(dateKey) {
+    dismiss(); cancelBotTurn();
+    const today = dateKey || window.MutalesyeProgress?.todayIso?.() || '2026-12-31';
+    const pl1 = names[0] || T('squadN', { n: 1 });
+    const botNm = '🤖 ' + (window.MutalesyeBot?.t('botName') || 'Лесной Бот');
+    partyName = '📅 ' + (window.MutalesyeProgress?.t('dailyBtn') || 'Лес дня') + ' · ' + today;
+    activeSlot = null;
+    state = game.create({ players: [pl1, botNm], size: 64, seed: 'DAILY-' + today }, data.tiles);
+    state.bots = [1];
+    state.botLevel = 'tactician';
+    state.dailyDate = today;
+    applyEquippedSkins(state);
+    heroIndex = 0; mode = 'move'; save(); showGame();
+  }
 
   function showResume() {
     const entries = saves.list();
@@ -710,6 +731,8 @@
   function leaveTable() {
     if (!canLeaveUnsaved()) return;
     cancelBotTurn();
+    window.MutalesyeProgress?.stopTurnTimer?.();
+    document.title = T('title') + ' · ' + T('brand');
     window.MutalesyeHud?.hideAll?.();
     if (window.MutalesyeOnline?.isInRoom()) window.MutalesyeOnline.leaveRoom();
     dismiss(); state = null; activeSlot = null; $('sessionName').value = saves.defaultName();
@@ -773,7 +796,26 @@
       dismiss();
       window.MutalesyeSkins.openModal();
     }) : null;
-    quickGrid.append(saveBtn, savesBtn, ...(skinsBtn ? [skinsBtn] : []), diceBtn);
+    const progBtn = window.MutalesyeProgress ? button('🏅 ' + window.MutalesyeProgress.t('btnRewards'), 'secondary pm-chip', () => {
+      dismiss();
+      window.MutalesyeProgress.openModal();
+    }) : null;
+    const timerLabel = () => {
+      const s = window.MutalesyeProgress?.getTurnTimerSec?.() || 0;
+      const lbl = window.MutalesyeProgress?.t('timerLabel') || '⏱️ Таймер';
+      const val = s === 30 ? window.MutalesyeProgress.t('timer30') : s === 60 ? window.MutalesyeProgress.t('timer60') : window.MutalesyeProgress.t('timerOff');
+      return `${lbl}: ${val}`;
+    };
+    const timerBtn = window.MutalesyeProgress ? button(timerLabel(), 'secondary pm-chip', () => {
+      const next = window.MutalesyeProgress.cycleTurnTimer();
+      timerBtn.textContent = timerLabel();
+      timerBtn.classList.toggle('is-on', next > 0);
+      if (next > 0 && myTurn() && !state.finished) {
+        window.MutalesyeProgress.startTurnTimer(() => { if (myTurn() && !state.finished && state.pickupHero == null) endTurn(); });
+      }
+    }) : null;
+    if (timerBtn) timerBtn.classList.toggle('is-on', (window.MutalesyeProgress?.getTurnTimerSec?.() || 0) > 0);
+    quickGrid.append(saveBtn, savesBtn, ...(skinsBtn ? [skinsBtn] : []), diceBtn, ...(progBtn ? [progBtn] : []), ...(timerBtn ? [timerBtn] : []));
     playCard.append(quickGrid);
 
     // ===== BLOCK 2: ATMOSPHERE & DISPLAY (Compact Interactive Chips 2x2) =====
@@ -1075,18 +1117,29 @@
     }
     const hidden = !tile.revealed, walking = mode === 'move';
     const activePlayer = state.players[state.active], activeHero = activePlayer.heroes[heroIndex], start = toGrid(state.tiles[activeHero.pos]);
-    const prevScore = activePlayer.score, prevScrolls = activePlayer.scrolls, wasDelay = activeHero.delay;
+    const prevScore = activePlayer.score, prevScrolls = activePlayer.scrolls, wasDelay = activeHero.delay, prevCargo = activeHero.cargo;
     const isFlight = activeHero.role === 'raven' && Math.max(Math.abs(tile.x - state.tiles[activeHero.pos].x), Math.abs(tile.y - state.tiles[activeHero.pos].y)) === 2;
     const arrival = walking ? ForestScenes.effect(tile) : null;
     const feedback = actionFeedback();
     const ok = mode === 'shoot' ? game.shoot(state, heroIndex, tile.index, feedback) : game.move(state, heroIndex, tile.index, feedback);
     if (!ok) return;
+    if (board?.getSeason?.() === 'winter') window.MutalesyeProgress?.unlock?.('winter_walk');
+    const curWth = board?.getWeatherMode?.();
+    if (curWth === 'rain' || curWth === 'stars') window.MutalesyeProgress?.unlock?.('rain_or_star');
+    let isFirstDiscovery = false;
     if (mode === 'shoot') {
       window.MutalesyeVictory?.recordEvent?.(state, state.active, 'shots');
+      window.MutalesyeProgress?.unlock?.('sniper');
       window.ForestAudio?.shoot();
     } else {
-      if (hidden && tile.revealed) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'opened');
-      if (!wasDelay && activeHero.delay) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'traps');
+      if (hidden && tile.revealed) {
+        window.MutalesyeVictory?.recordEvent?.(state, state.active, 'opened');
+        isFirstDiscovery = !!window.MutalesyeProgress?.recordCardDiscovered?.(tile.cardId);
+      }
+      if (!wasDelay && activeHero.delay) {
+        window.MutalesyeVictory?.recordEvent?.(state, state.active, 'traps');
+        board?.trapShake?.();
+      }
       const cardInfo = tile.cardId ? cards.get(tile.cardId) : null;
       const tName = ((cardInfo?.title || '') + ' ' + (tile.kind || '')).toLowerCase();
       const surf = /болот|рек|вод|озер|руч|топ|swamp|river|water/.test(tName) ? 'water'
@@ -1100,7 +1153,8 @@
     const delivered = activePlayer.score > prevScore || activePlayer.scrolls > prevScrolls;
     if (activePlayer.score > prevScore) {
       window.MutalesyeSkins?.awardCrystal();
-      board.flyCrystal(start, heroNowGrid, false);
+      if (prevCargo === 3) window.MutalesyeProgress?.unlock?.('forest_heart');
+      board.flyCrystal(start, heroNowGrid, prevCargo === 3);
     }
     if (delivered) {
       window.ForestAudio?.deliver(activePlayer.score);
@@ -1141,6 +1195,10 @@
       }
       clearSkillNotice();
       showCard(cards.get(tile.cardId), { reveal: true, event: state.lastEvent, skills: feedback.notes });
+      if (isFirstDiscovery && window.MutalesyeProgress) {
+        const h2 = body.querySelector('h2');
+        if (h2) h2.append(el('span', 'pr-new-badge', window.MutalesyeProgress.t('newCardBadge')));
+      }
     } else if (state.pickupHero != null) {
       window.ForestAudio?.card(tile.kind, false);
       chooseLoot(state.pickupHero, feedback.notes);
@@ -1148,12 +1206,21 @@
   }
 
   function showWinners() {
+    window.MutalesyeProgress?.stopTurnTimer?.();
     if (state && !state._coinsAwarded) {
       state._coinsAwarded = true;
       const isOnline = !!window.MutalesyeOnline?.isActive();
       const mySeat = isOnline ? window.MutalesyeOnline.getMySeat() : 0;
       const won = !isOnline || (Array.isArray(state.winners) && state.winners.includes(mySeat));
+      const humanWonVsBot = Array.isArray(state.bots) && Array.isArray(state.winners) && state.winners.includes(0);
       window.MutalesyeSkins?.awardMatchComplete({ won, online: isOnline });
+      if (won && (!Array.isArray(state.bots) || humanWonVsBot)) {
+        window.MutalesyeProgress?.unlock?.('first_win');
+        if (humanWonVsBot && state.botLevel === 'tactician') window.MutalesyeProgress?.unlock?.('beat_tact');
+      }
+      if (state.dailyDate) {
+        window.MutalesyeProgress?.recordDailyResult?.(state.dailyDate, state.players[0]?.score || 0, state.round, humanWonVsBot);
+      }
     }
     window.ForestAudio?.victory();
     openDialog(T('winnersBtn'));
@@ -1337,27 +1404,78 @@
     else if (state.acted) action(T('nextPlayer'), 'primary', endTurn);
     else if (h.delay) action(h.scroll ? T('useScroll') : T('rest'), 'primary', () => {
       const usedScroll = !!h.scroll;
-      if (game.rest(state, heroIndex) && usedScroll) window.MutalesyeVictory?.recordEvent?.(state, state.active, 'scrolls');
+      if (game.rest(state, heroIndex) && usedScroll) {
+        window.MutalesyeVictory?.recordEvent?.(state, state.active, 'scrolls');
+        window.MutalesyeProgress?.unlock?.('scroll_save');
+      }
       mode = 'move'; save(); render(); syncOnline(null);
     });
     else action(T('inspect'), 'secondary', () => { mode = 'inspect'; render(); });
     if (h.cargo && !state.finished && myTurn()) action(T('showCamp'), 'secondary locate-camp', () => board.panToCell(toGrid(state.tiles[p.home])));
     drawBoard();
     window.MutalesyeHud?.sync?.(state, heroIndex, g => board?.panToCell?.(g, true));
+    // Tab title turn alert for online play + optional soft turn timer
+    if (window.MutalesyeOnline?.isActive?.() && !state.finished) {
+      document.title = myTurn() ? ('✨ ' + window.MutalesyeOnline.t('yourTurnToast') + ' · ' + T('title')) : (T('title') + ' · ' + T('brand'));
+    } else {
+      document.title = T('title') + ' · ' + T('brand');
+    }
+    if (!state.finished && myTurn() && !state.acted && !window.MutalesyeBot?.isCurrentTurnBot?.(state)) {
+      if ((window.MutalesyeProgress?.getTurnTimerSec?.() || 0) > 0 && state._timerTurnKey !== `${state.round}:${state.active}`) {
+        state._timerTurnKey = `${state.round}:${state.active}`;
+        window.MutalesyeProgress.startTurnTimer(() => {
+          if (state && myTurn() && !state.finished && state.pickupHero == null) {
+            window.MutalesyeOnline?.showToast?.(window.MutalesyeProgress.t('timerUp'), 'warn');
+            endTurn();
+          }
+        });
+      }
+    } else if (!myTurn() || state.finished) {
+      window.MutalesyeProgress?.stopTurnTimer?.();
+    }
     scheduleBotTurn();
   }
 
   function refreshBotSelectI18n() {
     const lbl = $('botModeLabel');
     const sel = $('botMode');
-    if (!lbl || !sel || !window.MutalesyeBot) return;
-    if (lbl.firstChild && lbl.firstChild.nodeType === 3) lbl.firstChild.nodeValue = window.MutalesyeBot.t('label');
-    const opts = sel.options;
-    if (opts[0]) opts[0].textContent = window.MutalesyeBot.t('off');
-    if (opts[1]) opts[1].textContent = window.MutalesyeBot.t('calm');
-    if (opts[2]) opts[2].textContent = window.MutalesyeBot.t('tactician');
+    if (lbl && sel && window.MutalesyeBot) {
+      if (lbl.firstChild && lbl.firstChild.nodeType === 3) lbl.firstChild.nodeValue = window.MutalesyeBot.t('label');
+      const opts = sel.options;
+      if (opts[0]) opts[0].textContent = window.MutalesyeBot.t('off');
+      if (opts[1]) opts[1].textContent = window.MutalesyeBot.t('calm');
+      if (opts[2]) opts[2].textContent = window.MutalesyeBot.t('tactician');
+    }
+    if (window.MutalesyeProgress) {
+      const p = $('modPeacefulLbl'); if (p) p.textContent = window.MutalesyeProgress.t('modePeaceful');
+      const b = $('modBlitzLbl'); if (b) b.textContent = window.MutalesyeProgress.t('modeBlitz');
+      const s = $('modScrollLbl'); if (s) s.textContent = window.MutalesyeProgress.t('modeScroll');
+    }
   }
   refreshBotSelectI18n();
+  window.MutalesyeProgress?.mountNavAndLobby?.(startDailyForest);
+
+  // Desktop power-user keyboard shortcuts (1-6 select hero, Space center, R radar, L log, M menu)
+  document.addEventListener('keydown', e => {
+    if (!state || $('table').hidden || dialog.open) return;
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('#onlineModal:not([hidden]), #skinsModal:not([hidden]), #dice3dModal:not([hidden]), #rulesGuideModal:not([hidden]), #progressionModal:not([hidden])')) return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= '6') {
+      const idx = Number(k) - 1;
+      const heroes = $('heroes')?.children;
+      if (heroes && heroes[idx]) { e.preventDefault(); heroes[idx].click(); }
+    } else if (e.code === 'Space') {
+      e.preventDefault(); board?.focusHero?.(true);
+    } else if (k === 'r' || k === 'к') {
+      $('radarToggleBtn')?.click();
+    } else if (k === 'l' || k === 'д') {
+      $('logToggleBtn')?.click();
+    } else if (k === 'm' || k === 'ь') {
+      $('mapMenu')?.click();
+    }
+  });
 
   // Live re-render everything when user switches language
   window.addEventListener('mutalesye:langchange', () => {
@@ -1378,6 +1496,7 @@
   window.MutalesyeOnline?.init({
     startOnlineGame({ playersNames, mapSize, isHost, initialState, heroIndex: initHero, partyName: pName, roomCode }) {
       dismiss();
+      window.MutalesyeProgress?.unlock?.('online_friend');
       if (isHost && !initialState) {
         state = game.create({ players: playersNames, size: mapSize }, data.tiles);
         applyEquippedSkins(state);

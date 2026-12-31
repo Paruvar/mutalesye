@@ -930,6 +930,13 @@
     equip,
     unlockWithCoins,
     redeemPromo,
+    grantCoins(n) {
+      const add = Math.max(0, Math.floor(Number(n) || 0));
+      if (!add) return profile.coins;
+      profile.coins += add;
+      persist();
+      return profile.coins;
+    },
     awardCrystal,
     awardMatchComplete,
     openModal,

@@ -152,14 +152,19 @@
     const [w,h] = layouts[size], gates = gatesFor(w,h,count);
     const state = {version:VERSION,seed,size,target,cols:w+2,rows:h+2,round:1,active:0,
       acted:false,finished:false,finalRound:null,winners:[],consecutivePasses:0,
-      lastEvent:tr('eng.start',null,'Выберите героя и соседнюю клетку.'),rng:seedNumber(seed),tiles:makeBoard(w,h,size,gates),players:[]};
+      lastEvent:tr('eng.start',null,'Выберите героя и соседнюю клетку.'),rng:seedNumber(seed),tiles:makeBoard(w,h,size,gates),players:[],
+      peaceful:!!options.peaceful,maxRounds:options.maxRounds?Number(options.maxRounds):null};
     dealCards(state,cards,gates);
     for (let i=0; i<count; i++) {
       const home = size+i;
       const rawName = Array.isArray(options.players) ? options.players[i] : '';
       const name = String(rawName || '').trim().slice(0,32) || tr('squadN',{n:i+1},'Отряд ' + (i+1));
-      state.players.push({id:i,name,color:colors[i],home,score:0,scrolls:0,
-        heroes:['pig','archer','engineer'].map(role => makeHero(role,home))});
+      const heroes = ['pig','archer','engineer'].map(role => {
+        const hh = makeHero(role,home);
+        if (options.startScroll) hh.scroll = 1;
+        return hh;
+      });
+      state.players.push({id:i,name,color:colors[i],home,score:0,scrolls:options.startScroll?2:0,heroes});
     }
     return state;
   }
@@ -173,7 +178,7 @@
     return s.players.flatMap(p => p.id===s.active ? [] : p.heroes.filter(h => h.pos===index).map(h=>({hero:h,player:p})));
   }
   function protectedAt(s,tile) {
-    return safeKinds.has(tile.kind) || s.players.some(p => p.heroes.some(h=>h.pos===tile.index && h.role==='hermit'));
+    return !!s.peaceful || safeKinds.has(tile.kind) || s.players.some(p => p.heroes.some(h=>h.pos===tile.index && h.role==='hermit'));
   }
   function canFight(hero) { return !hero.cargo && hero.role!=='woodsman' && hero.role!=='hermit'; }
 
@@ -203,6 +208,7 @@
   }
 
   function shots(s,i) {
+    if (s?.peaceful) return [];
     const h=activeHero(s,i);
     if (!h || h.delay || h.role!=='archer' || h.cargo || s.tiles[h.pos].camp!==null) return [];
     const t=s.tiles[h.pos], result=[];
@@ -417,7 +423,7 @@
     const wrap=s.active===s.players.length-1;
     const exhausted=s.tiles.every(t=>(t.revealed || (s.target===null && t.kind!=='treasure' && t.kind!=='special_treasure')) && !t.special && !t.crystals) &&
       s.players.every(p=>p.heroes.every(h=>!h.cargo || h.cargo==='herb'));
-    if (exhausted && s.finalRound===null) s.finalRound=s.round;
+    if ((exhausted || (s.maxRounds && s.round>=s.maxRounds)) && s.finalRound===null) s.finalRound=s.round;
     if (wrap && (s.finalRound!==null || s.consecutivePasses>=3*s.players.length)) {
       s.finished=true;
       const best=Math.max(...s.players.map(p=>p.score));
