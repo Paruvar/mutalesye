@@ -53,9 +53,9 @@ body:not(.playing) .mast {
 
 .panorama-art {
   inset: 0 !important;
-  background: url("assets/cover-hero.jpg") 40% 24% / cover no-repeat !important;
-  filter: brightness(1.06) saturate(1.10) contrast(1.04);
-  image-rendering: -webkit-optimize-contrast;
+  background: url("assets/cover-hero-summer-4k.webp?v=4") 38% 32% / cover no-repeat !important;
+  filter: none !important;
+  image-rendering: auto;
   animation: none !important;
   transform: none !important;
 }
