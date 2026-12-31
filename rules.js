@@ -1,14 +1,14 @@
 (() => {
   'use strict';
   if (window.self !== window.top) document.documentElement.classList.add('in-app-frame');
-  const tiles=MUTALESYE_DATA.tiles;
+  const tiles=[...MUTALESYE_DATA.tiles, ...(MUTALESYE_DATA.transformers || [])];
   const cName = c => window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardTitle(c) : c.title;
   const tUI = (k, fb) => window.MutalesyeI18n ? (window.MutalesyeI18n.t(k) !== k ? window.MutalesyeI18n.t(k) : fb) : fb;
   const getSeason = () => (localStorage.getItem('mutalesye.season') || 'winter') === 'summer' ? 'summer' : 'winter';
   const seasonImg = url => {
     if (!url || getSeason() !== 'winter') return url;
     return String(url)
-      .replace(/^assets\/tiles\//, 'assets/tiles-winter/')
+      .replace(/^assets\/tiles\/(\d{3}\.webp)$/, 'assets/tiles-winter/$1')
       .replace(/^assets\/camps\//, 'assets/camps-winter/')
       .replace(/^assets\/cover-hero\.jpg$/, 'assets/cover-hero-winter.jpg');
   };
@@ -20,10 +20,11 @@
     ['Пути и переходы',['direction','knight','slide','flight','launch','cave','portal','home']],
     ['Задержки и отступления',['skip','delay','trap','confusion','retreat','lair']],
     ['Разведка',['reveal','lookout','rotate','swap','corruption','quake']],
-    ['Добыча и припасы',['treasure','special_treasure','source']],['Союзники',['ally']]
+    ['Добыча и припасы',['treasure','special_treasure','source']],['Союзники',['ally']],
+    ['Дополнение «Трансформеры» (T01–T10)',['transformer']]
   ];
   const byId=new Map(tiles.map(t=>[t.id,t]));
-  const group=c=>groups.find(g=>g[1].includes(c.kind))?.[0]||'Другие';
+  const group=c=>c.expansion==='transformers'?'Дополнение «Трансформеры» (T01–T10)':(groups.find(g=>g[1].includes(c.kind))?.[0]||'Другие');
   const filter={search:'',group:''};
   const elem=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
   const link=(id,label)=>{const a=elem('a',label);a.href='#'+id;return a;};
@@ -81,7 +82,7 @@
     function refresh(){
       filter.search=q.value;filter.group=select.value;const norm=x=>x.toLowerCase().replace(/ё/g,'е');
       const term=norm(q.value.trim().replace(/^[№#]\s*/,'')),num=/^\d{1,3}$/.test(term)?Number(term):null;
-      const matches=tiles.filter(c=>(!filter.group||group(c)===filter.group) && (num!==null?Number(c.id)===num:norm(c.title+' '+cName(c)+' '+ForestGame.rule(c)+' '+group(c)).includes(term)));
+      const matches=tiles.filter(c=>(!filter.group||group(c)===filter.group) && (num!==null?(Number(c.id)===num||c.print_number===num):norm(c.id+' '+(c.source_id||'')+' '+(c.family||'')+' '+c.title+' '+cName(c)+' '+(c.effect||'')+' '+ForestGame.rule(c)+' '+group(c)).includes(term)));
       counter.textContent=matches.length+' / '+tiles.length;grid.replaceChildren();
       for(const c of matches){
         const a=link('card-'+c.id,'');a.className='entry';const pic=img(seasonImg(c.image),'');pic.loading='lazy';
@@ -92,6 +93,14 @@
     q.oninput=refresh;select.onchange=refresh;refresh();
   }
   function cardNotes(c){
+    if(c.expansion==='transformers'){
+      return [
+        ['Дополнение «10 Трансформеров» ('+c.id+' · №'+c.print_number+')','Эта карточка входит в печатную коробку как часть модуля «10 Трансформеров» (T01–T10, всего 127 игровых тайлов + 4 лагеря). Семейство эффекта: «'+c.family+'».'],
+        ['Когда срабатывает',c.trigger||'При открытии: один раз.'],
+        ['Что происходит по правилам V5',c.effect],
+        ['Как использовать в настольной партии','В базовой партии на 117 клеток карточки T01–T10 можно заменить вместо обычных полян № 001–010 (эта карта заменяет № '+c.replaces_base_number+') либо просто замешать дополнительно в большую раскладку, чтобы лес стал более непредсказуемым.']
+      ];
+    }
     const k=c.kind,v=c.marking?.value||1;
     if(k==='treasure'||k==='special_treasure'||(k==='source'&&ForestGame.isHerbBag(c.id))){
       const bag=k==='source',heart=k==='special_treasure';
@@ -164,7 +173,8 @@
     const ct = cName(c);
     title('№ '+c.id+' · '+ct);
     const head=elem('div',null,'card-head'),intro=elem('div');
-    intro.append(elem('div','№ '+c.id+' · '+group(c),'rubric'),elem('h1',ct),elem('p',ForestGame.rule(c),'lead'));
+    const leadRule = c.expansion === 'transformers' ? c.effect : ForestGame.rule(c);
+    intro.append(elem('div','№ '+c.id+(c.print_number?' (№'+c.print_number+')':'')+' · '+group(c),'rubric'),elem('h1',ct),elem('p',leadRule,'lead'));
     head.append(img(seasonImg(c.image),ct),intro);article.append(head,elem('p',ForestScenes.line(c),'story'));
     for(const [t,p] of cardNotes(c))section(t,p);
     const note=elem('details',null,'book-note');note.append(elem('summary','Правило печатного издания V5'),elem('p',c.effect));

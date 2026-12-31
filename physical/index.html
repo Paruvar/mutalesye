@@ -141,7 +141,7 @@
       <select class="lang-sel" id="physLang" aria-label="Language / Язык"></select>
       <button type="button" class="pill-link gold" id="physScanNavBtn">📷 Найти по фото</button>
       <a class="pill-link" id="physPdfLink" href="./rules.pdf" download="Муталесье-Правила-Настольной-Игры.pdf">📥 Скачать PDF</a>
-      <a class="pill-link" id="physAtlasLink" href="../rules.html#cards">▦ Каталог 117 карточек</a>
+      <a class="pill-link" id="physAtlasLink" href="../rules.html#cards">▦ Каталог 127 карточек</a>
       <a class="pill-link" id="physElecLink" href="../index.html">💻 Электронная версия</a>
     </nav>
   </header>
@@ -168,7 +168,7 @@
         <div class="scan-banner">
           <div class="scan-banner-info">
             <strong id="scanBannerTitle">📷 Определить карточку по камере или фото</strong>
-            <span id="scanBannerDesc">Наведите камеру на любую из 117 карточек на столе — мгновенно откроется её название, правило d6 и озвучка. Работает без интернета.</span>
+            <span id="scanBannerDesc">Наведите камеру на любую из 127 карточек на столе (117 базовых + 10 Трансформеров T01–T10) — мгновенно откроется её название, правило d6 и озвучка. Работает без интернета.</span>
           </div>
           <button type="button" class="btn-main" id="physScanHeroBtn">📷 Сканировать карточку</button>
         </div>
@@ -193,10 +193,10 @@
 
 <script src="../i18n.js?v=2"></script>
 <script src="../locales-cards.js?v=1"></script>
-<script src="../locales-rules.js?v=1"></script>
-<script src="../data.js"></script>
+<script src="../locales-rules.js?v=2"></script>
+<script src="../data.js?v=2"></script>
 <script src="../dice3d.js?v=2"></script>
-<script src="../card-scanner.js?v=1"></script>
+<script src="../card-scanner.js?v=2"></script>
 <script>
 (() => {
   'use strict';
@@ -251,8 +251,8 @@
     const chapters = getChapters();
     const lang = window.MutalesyeI18n?.lang || 'ru';
     const SCAN_TXT = {
-      ru: ['📷 Найти по фото', '📷 Определить карточку по камере или фото', 'Наведите камеру на любую из 117 карточек на столе — мгновенно откроется её название, правило d6 и озвучка. Работает без интернета.', '📷 Сканировать карточку', '📥 Скачать PDF', '📥 Скачать PDF-инструкцию'],
-      en: ['📷 Scan Card', '📷 Identify Any Card by Camera or Photo', 'Point your camera at any of the 117 cards on the table — get its title, d6 rule & voiceover instantly. Works offline.', '📷 Scan Card Now', '📥 Download PDF', '📥 Download PDF Rules'],
+      ru: ['📷 Найти по фото', '📷 Определить карточку по камере или фото', 'Наведите камеру на любую из 127 карточек (117 базовых + 10 Трансформеров T01–T10) — мгновенно откроется её название, правило d6 и озвучка. Работает без интернета.', '📷 Сканировать карточку', '📥 Скачать PDF', '📥 Скачать PDF-инструкцию'],
+      en: ['📷 Scan Card', '📷 Identify Any Card by Camera or Photo', 'Point your camera at any of the 127 cards (117 base + 10 Transformers T01–T10) — get its title, d6 rule & voiceover instantly. Works offline.', '📷 Scan Card Now', '📥 Download PDF', '📥 Download PDF Rules'],
       es: ['📷 Escanear carta', '📷 Identificar carta por cámara o foto', 'Apunta la cámara a cualquiera de las 117 cartas — verás su regla d6 al instante.', '📷 Escanear carta', '📥 PDF', '📥 Descargar PDF'],
       de: ['📷 Karte scannen', '📷 Karte per Kamera oder Foto erkennen', 'Halte die Kamera über eine der 117 Karten — die d6-Regel erscheint sofort.', '📷 Karte scannen', '📥 PDF', '📥 PDF herunterladen'],
       fr: ['📷 Scanner carte', '📷 Identifier une carte par caméra ou photo', 'Pointez la caméra vers l’une des 117 cartes — sa règle d6 s’affiche immédiatement.', '📷 Scanner une carte', '📥 PDF', '📥 Télécharger PDF'],

@@ -4,7 +4,7 @@
 
   const UI = {
     ru: {
-      modalTitle: 'Правила игры «Муталесье»', atlasBtn: '▦ Каталог 117 карточек', closeBtn: '✕ Закрыть',
+      modalTitle: 'Правила игры «Муталесье»', atlasBtn: '▦ Каталог 127 карточек', closeBtn: '✕ Закрыть',
       tabElectronic: '💻 Электронная версия (2:40)', tabPhysical: '📖 Физическая версия d6 (2:52)', tabDice: '🎲 Бросить кубик d6',
       eyebrowElec: '📖 Электронная версия · Правила и озвучка', eyebrowPhys: '🎲 Настольная (физическая) версия · Правила с кубиком d6',
       eyebrowDice: '🎲 Интерактивный 3D-кубик d6 · Инженер, Свинка, Лучник, Свиток',
@@ -26,7 +26,7 @@
       physAboutOutro: 'Но главное в Муталесье — не только победа. Это история о героях, которые уходят в лес, открывают его тайны и каждый раз выбирают, насколько далеко готовы зайти.'
     },
     en: {
-      modalTitle: 'Mutalesye Game Rules', atlasBtn: '▦ 117-Card Catalog', closeBtn: '✕ Close',
+      modalTitle: 'Mutalesye Game Rules', atlasBtn: '▦ 127-Card Catalog', closeBtn: '✕ Close',
       tabElectronic: '💻 Digital Edition (2:40)', tabPhysical: '📖 Physical d6 Edition (2:52)', tabDice: '🎲 Roll d6 Die',
       eyebrowElec: '📖 Digital Edition · Rules & Audio Guide', eyebrowPhys: '🎲 Physical Tabletop Edition · d6 Dice Rules',
       eyebrowDice: '🎲 Interactive 3D d6 Die · Engineer, Piglet, Archer, Scroll',
@@ -48,7 +48,7 @@
       physAboutOutro: 'Above all, Mutalesye is a story about heroes venturing into the woods, uncovering secrets, and deciding how far they dare to go.'
     },
     es: {
-      modalTitle: 'Reglas de Mutalesye', atlasBtn: '▦ Catálogo de 117 cartas', closeBtn: '✕ Cerrar',
+      modalTitle: 'Reglas de Mutalesye', atlasBtn: '▦ Catálogo de 127 cartas', closeBtn: '✕ Cerrar',
       tabElectronic: '💻 Versión digital (2:40)', tabPhysical: '📖 Versión física d6 (2:52)', tabDice: '🎲 Tirar dado d6',
       eyebrowElec: '📖 Versión digital · Reglas y audioguía', eyebrowPhys: '🎲 Edición física de mesa · Reglas con dado d6',
       eyebrowDice: '🎲 Dado 3D d6 interactivo · Ingeniero, Cerdito, Arquero, Pergamino',
@@ -70,7 +70,7 @@
       physAboutOutro: 'Más que ganar, Mutalesye es la historia de cuánto se atreven a adentrarse tus héroes en el bosque.'
     },
     de: {
-      modalTitle: 'Mutalesye Spielregeln', atlasBtn: '▦ 117-Karten-Katalog', closeBtn: '✕ Schließen',
+      modalTitle: 'Mutalesye Spielregeln', atlasBtn: '▦ 127-Karten-Katalog', closeBtn: '✕ Schließen',
       tabElectronic: '💻 Digitale Version (2:40)', tabPhysical: '📖 Brettspiel W6 (2:52)', tabDice: '🎲 W6 würfeln',
       eyebrowElec: '📖 Digitale Version · Regeln & Audio', eyebrowPhys: '🎲 Physisches Brettspiel · W6-Regeln',
       eyebrowDice: '🎲 Interaktiver 3D-W6 · Ingenieur, Schweinchen, Schütze, Rolle',
@@ -92,7 +92,7 @@
       physAboutOutro: 'In Mutalesye zählt nicht nur der Sieg, sondern der Mut, wie tief dein Trupp in den Wald zieht.'
     },
     fr: {
-      modalTitle: 'Règles de Mutalesye', atlasBtn: '▦ Catalogue 117 cartes', closeBtn: '✕ Fermer',
+      modalTitle: 'Règles de Mutalesye', atlasBtn: '▦ Catalogue 127 cartes', closeBtn: '✕ Fermer',
       tabElectronic: '💻 Version numérique (2:40)', tabPhysical: '📖 Version plateau d6 (2:52)', tabDice: '🎲 Lancer le dé d6',
       eyebrowElec: '📖 Version numérique · Règles et audio', eyebrowPhys: '🎲 Jeu de plateau physique · Règles au dé d6',
       eyebrowDice: '🎲 Dé 3D d6 interactif · Ingénieur, Porcelet, Archer, Parchemin',
@@ -114,7 +114,7 @@
       physAboutOutro: 'Plus qu’une victoire, Mutalesye raconte jusqu’où vos héros oseront s’aventurer dans la forêt.'
     },
     pt: {
-      modalTitle: 'Regras de Mutalesye', atlasBtn: '▦ Catálogo 117 cartas', closeBtn: '✕ Fechar',
+      modalTitle: 'Regras de Mutalesye', atlasBtn: '▦ Catálogo 127 cartas', closeBtn: '✕ Fechar',
       tabElectronic: '💻 Versão digital (2:40)', tabPhysical: '📖 Versão física d6 (2:52)', tabDice: '🎲 Rolar dado d6',
       eyebrowElec: '📖 Versão digital · Regras e áudio', eyebrowPhys: '🎲 Edição de tabuleiro física · Regras com d6',
       eyebrowDice: '🎲 Dado 3D d6 interativo · Engenheiro, Porquinho, Arqueiro, Pergaminho',
@@ -136,7 +136,7 @@
       physAboutOutro: 'Mais do que vencer, Mutalesye é sobre o quão fundo seus heróis ousam explorar.'
     },
     zh: {
-      modalTitle: '穆塔莱西耶游戏规则', atlasBtn: '▦ 117张卡牌图鉴', closeBtn: '✕ 关闭',
+      modalTitle: '穆塔莱西耶游戏规则', atlasBtn: '▦ 127张卡牌图鉴', closeBtn: '✕ 关闭',
       tabElectronic: '💻 电子版规则 (2:40)', tabPhysical: '📖 实体桌游 d6 规则 (2:52)', tabDice: '🎲 掷 d6 骰子',
       eyebrowElec: '📖 电子版 · 规则与语音讲解', eyebrowPhys: '🎲 实体桌游版 · d6 六面骰规则',
       eyebrowDice: '🎲 3D 交互骰子 d6 · 工程师、小猪、弓箭手、卷轴',
@@ -158,7 +158,7 @@
       physAboutOutro: '在《穆塔莱西耶》，重要的不仅是胜利，更是英雄们在未知森林中一次次权衡与冒险的故事。'
     },
     ja: {
-      modalTitle: 'ムタレシエ ルールガイド', atlasBtn: '▦ 117枚カード図鑑', closeBtn: '✕ 閉じる',
+      modalTitle: 'ムタレシエ ルールガイド', atlasBtn: '▦ 127枚カード図鑑', closeBtn: '✕ 閉じる',
       tabElectronic: '💻 デジタル版 (2:40)', tabPhysical: '📖 アナログ版 d6 (2:52)', tabDice: '🎲 d6 を振る',
       eyebrowElec: '📖 デジタル版 · ルールと音声ガイド', eyebrowPhys: '🎲 アナログ（ボードゲーム）版 · d6 ルール',
       eyebrowDice: '🎲 3D d6 サイコロ · 技師・子ブタ・弓使い・巻物',

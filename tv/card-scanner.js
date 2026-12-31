@@ -16,7 +16,7 @@
       camStarting: 'Запускаем заднюю камеру...',
       camDenied: 'Нет доступа к живой камере. Нажмите «Фото / Галерея» — это работает на любом телефоне!',
       camHttps: 'Живая камера работает по HTTPS. Используйте «Фото / Галерея» или поиск ниже.',
-      scanning: 'Ищем совпадение в базе из 117 карточек...',
+      scanning: 'Ищем совпадение в базе из 127 карточек...',
       matchedExact: 'Точное совпадение',
       matchedHigh: 'Высокая точность',
       matchedCheck: 'Проверьте похожие ниже',
@@ -49,7 +49,7 @@
       camStarting: 'Starting rear camera...',
       camDenied: 'Live camera unavailable. Tap "Photo / Gallery" — works on every phone!',
       camHttps: 'Live camera requires HTTPS. Use "Photo / Gallery" or search below.',
-      scanning: 'Matching against all 117 cards...',
+      scanning: 'Matching against all 127 cards...',
       matchedExact: 'Exact Match',
       matchedHigh: 'High Confidence',
       matchedCheck: 'Check close matches below',
@@ -397,7 +397,7 @@
     const pfx = prefix || defaultPrefix();
     if (dbPromise && dbPrefixLoaded === pfx) return dbPromise;
     dbPrefixLoaded = pfx;
-    dbPromise = fetch(pfx + 'assets/card-fingerprints.json?v=1')
+    dbPromise = fetch(pfx + 'assets/card-fingerprints.json?v=2')
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(data => {
         return (data.cards || []).map(item => {
@@ -434,7 +434,9 @@
 
   // --- Card Info & Clear Rules Formatting ---
   function getTiles() {
-    return window.MUTALESYE_DATA?.tiles || [];
+    const base = window.MUTALESYE_DATA?.tiles || [];
+    const extra = window.MUTALESYE_DATA?.transformers || [];
+    return extra.length ? [...base, ...extra] : base;
   }
   function getTileById(id) {
     return getTiles().find(t => t.id === id) || null;
@@ -444,6 +446,9 @@
     return window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardTitle(card) : card.title;
   }
   function getCardCategory(card) {
+    if (card?.expansion === 'transformers') {
+      return getLang() === 'ru' ? ('Трансформеры · ' + (card.family || 'Дополнение')) : ('Transformers · ' + (card.kind || 'Expansion'));
+    }
     const cats = tr('cat');
     const k = card.kind || 'neutral';
     if (['fortress', 'sanctuary', 'shelter'].includes(k)) return cats.safe;
@@ -463,6 +468,7 @@
   }
 
   function getClearRule(card) {
+    if (card?.expansion === 'transformers') return card.effect || '';
     const lang = getLang();
     if (lang !== 'ru') {
       const lore = window.MutalesyeCardsI18n?.cardLore(card, card.effect) || card.effect || '';
@@ -492,6 +498,11 @@
 
   function getPhysicalD6Note(card) {
     const lang = getLang();
+    if (card?.expansion === 'transformers') {
+      return lang === 'ru'
+        ? `Дополнение «10 Трансформеров» (${card.id}, №${card.print_number} в печатной коробке). ${card.trigger || 'Срабатывает один раз.'} Можно замешивать сверх 117 карт или заменять вместо поляны № ${card.replaces_base_number}.`
+        : `Transformers Expansion (${card.id}, printed tile #${card.print_number}). Triggers once on reveal/entry; replaces base tile #${card.replaces_base_number} or adds to larger boards.`;
+    }
     const k = card.kind;
     if (lang === 'ru') {
       if (k === 'trap') return 'Свинка бросает d6: выпало 1–3 — обошла ловушку без задержки; 4–6 — попала в ловушку. Любой герой может снять задержку свитком (d6: 1–3 — ход сохраняется, 4–6 — эффект сработал, ход завершён).';
@@ -983,8 +994,8 @@
     list.hidden = false;
     const isNum = /^\d{1,3}$/.test(q);
     const matches = getTiles().filter(t => {
-      if (isNum) return Number(t.id) === Number(q) || t.id.includes(q);
-      const hay = (t.title + ' ' + getCardTitle(t) + ' ' + (t.effect || '') + ' ' + getCardCategory(t)).toLowerCase().replace(/ё/g, 'е');
+      if (isNum) return Number(t.id) === Number(q) || t.id.includes(q) || t.print_number === Number(q);
+      const hay = (t.id + ' ' + (t.family || '') + ' ' + t.title + ' ' + getCardTitle(t) + ' ' + (t.effect || '') + ' ' + getCardCategory(t)).toLowerCase().replace(/ё/g, 'е');
       return hay.includes(q);
     }).slice(0, 12);
 
