@@ -1,5 +1,5 @@
 /* Mutalesye Offline PWA Service Worker (v3.1.0 — Full 117-Card Winter Forest Edition) */
-const CACHE_NAME = 'mutalesye-v3.1.0-winter';
+const CACHE_NAME = 'mutalesye-v3.1.1-winter';
 const CORE_ASSETS = [
   './',
   './index.html',
