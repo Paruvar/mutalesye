@@ -271,10 +271,6 @@
       p.scrolls+=t.value;
       events.push(tr('eng.scrollsAdded',{n:p.scrolls},'Свитки автоматически отправлены в лагерь. Запас: '+p.scrolls+'.'));
     }
-    if (t.kind==='revive' && t.cardId==='074') {
-      p.scrolls+=1;
-      events.push('Алтарь благословляет отряд: +1 свиток спасения на базу.');
-    }
     if (t.ally && roleNames[t.ally]) {
       p.heroes.push(makeHero(t.ally,t.index));
       events.push(tr('eng.allyJoined',{role:roleNames[t.ally]},'В отряде новый союзник: '+roleNames[t.ally]+'.'));
