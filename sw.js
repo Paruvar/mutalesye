@@ -1,5 +1,5 @@
 /* Mutalesye Offline PWA Service Worker (v3.1.0 — Full 117-Card Winter Forest Edition) */
-const CACHE_NAME = 'mutalesye-v3.2.3-t10';
+const CACHE_NAME = 'mutalesye-v3.2.4-orb';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ const CORE_ASSETS = [
   './tv.js',
   './enhancements.js',
   './assets/card-fingerprints.json',
+  './assets/card-orb.bin',
   './vendor/three.min.js',
   './vendor/peerjs.min.js',
   './assets/cover-hero.jpg',

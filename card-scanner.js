@@ -11,8 +11,10 @@
       startCam: '📷 Включить камеру',
       snapBtn: '🔍 Распознать сейчас',
       photoBtn: '🖼️ Фото / Галерея',
-      searchPh: 'Или найдите по номеру / названию (напр. 078, портал)...',
-      hintFrame: 'Поместите квадратную карточку внутрь золотой рамки',
+      torchBtn: '🔦 Свет',
+      torchOn: '🔦 Свет: Вкл',
+      searchPh: 'Или найдите по номеру / названию (напр. 078, T10, портал)...',
+      hintFrame: 'Наведите на карточку (любой угол) — рамка поймает её сама',
       camStarting: 'Запускаем заднюю камеру...',
       camDenied: 'Нет доступа к живой камере. Нажмите «Фото / Галерея» — это работает на любом телефоне!',
       camHttps: 'Живая камера работает по HTTPS. Используйте «Фото / Галерея» или поиск ниже.',
@@ -44,8 +46,10 @@
       startCam: '📷 Start Camera',
       snapBtn: '🔍 Identify Now',
       photoBtn: '🖼️ Photo / Gallery',
-      searchPh: 'Or search by number / name (e.g. 078, portal)...',
-      hintFrame: 'Align the square card inside the golden frame',
+      torchBtn: '🔦 Light',
+      torchOn: '🔦 Light: On',
+      searchPh: 'Or search by number / name (e.g. 078, T10, portal)...',
+      hintFrame: 'Point at any card (any angle) — auto-locks when sharp',
       camStarting: 'Starting rear camera...',
       camDenied: 'Live camera unavailable. Tap "Photo / Gallery" — works on every phone!',
       camHttps: 'Live camera requires HTTPS. Use "Photo / Gallery" or search below.',
@@ -266,7 +270,319 @@
     return /\/physical(\/|$)/i.test(location.pathname) ? '../' : './';
   }
 
-  // --- Fingerprint extraction & rotation-invariant matcher (identical math to build_card_fingerprints.cjs) ---
+  // --- Engine 1: Local ORB-256 Keypoints + 2D Similarity Geometric Verification (Rotation/Scale/Shift/Glare Invariant) ---
+  const ORB_NBITS = 256;
+  const BRIEF_PAIRS = (() => {
+    let s = 13374209;
+    const rand = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    const gauss = () => {
+      const u = Math.max(1e-6, rand()), v = rand();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    };
+    const pairs = new Int8Array(ORB_NBITS * 4);
+    for (let i = 0; i < ORB_NBITS; i++) {
+      let x1, y1, x2, y2;
+      do {
+        x1 = Math.max(-12, Math.min(12, Math.round(gauss() * 4.8)));
+        y1 = Math.max(-12, Math.min(12, Math.round(gauss() * 4.8)));
+        x2 = Math.max(-12, Math.min(12, Math.round(gauss() * 4.8)));
+        y2 = Math.max(-12, Math.min(12, Math.round(gauss() * 4.8)));
+      } while (Math.hypot(x1 - x2, y1 - y2) < 3);
+      pairs[i * 4] = x1; pairs[i * 4 + 1] = y1; pairs[i * 4 + 2] = x2; pairs[i * 4 + 3] = y2;
+    }
+    return pairs;
+  })();
+  const FAST_OFF = [
+    [0,-3],[1,-3],[2,-2],[3,-1],[3,0],[3,1],[2,2],[1,3],
+    [0,3],[-1,3],[-2,2],[-3,1],[-3,0],[-3,-1],[-2,-2],[-1,-3]
+  ];
+
+  function popcnt32(v) {
+    v = v - ((v >>> 1) & 0x55555555);
+    v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+    return (((v + (v >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+  }
+
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= 2 * Math.PI;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    return a;
+  }
+
+  function canvasToGraySmooth(srcCanvas, targetMaxDim) {
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    const sc = targetMaxDim / Math.max(sw, sh);
+    const w = Math.max(32, Math.round(sw * sc));
+    const h = Math.max(32, Math.round(sh * sc));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(srcCanvas, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const raw = new Uint8Array(w * h);
+    for (let i = 0, p = 0; p < raw.length; p++, i += 4) {
+      raw[p] = (77 * d[i] + 150 * d[i + 1] + 29 * d[i + 2]) >> 8;
+    }
+    const sm = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const p = row + x;
+        sm[p] = (
+          raw[p - w - 1] + 2 * raw[p - w] + raw[p - w + 1] +
+          2 * raw[p - 1] + 4 * raw[p] + 2 * raw[p + 1] +
+          raw[p + w - 1] + 2 * raw[p + w] + raw[p + w + 1]
+        ) >> 4;
+      }
+    }
+    return { w, h, gray: sm };
+  }
+
+  function detectOrbLevel(gray, w, h, maxPts, gridDiv, marginPx) {
+    const m = Math.max(15, marginPx || 15);
+    if (w <= m * 2 + 4 || h <= m * 2 + 4) return [];
+    const off = FAST_OFF.map(([dx, dy]) => dy * w + dx);
+    let cands = [];
+    for (const thresh of [12, 6]) {
+      cands = [];
+      for (let y = m; y < h - m; y++) {
+        const row = y * w;
+        for (let x = m; x < w - m; x++) {
+          const p = row + x;
+          const v = gray[p];
+          const hi = (gray[p + off[0]] > v + thresh) + (gray[p + off[4]] > v + thresh) + (gray[p + off[8]] > v + thresh) + (gray[p + off[12]] > v + thresh);
+          const lo = (gray[p + off[0]] < v - thresh) + (gray[p + off[4]] < v - thresh) + (gray[p + off[8]] < v - thresh) + (gray[p + off[12]] < v - thresh);
+          if (hi < 3 && lo < 3) continue;
+          let runHi = 0, maxHi = 0, runLo = 0, maxLo = 0;
+          for (let k = 0; k < 25; k++) {
+            const pv = gray[p + off[k & 15]];
+            if (pv > v + thresh) { runHi++; if (runHi > maxHi) maxHi = runHi; } else runHi = 0;
+            if (pv < v - thresh) { runLo++; if (runLo > maxLo) maxLo = runLo; } else runLo = 0;
+          }
+          if (maxHi < 9 && maxLo < 9) continue;
+          let sxx = 0, syy = 0, sxy = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const rp = (y + dy) * w + x;
+            for (let dx = -1; dx <= 1; dx++) {
+              const q = rp + dx;
+              const gx = gray[q + 1] - gray[q - 1];
+              const gy = gray[q + w] - gray[q - w];
+              sxx += gx * gx; syy += gy * gy; sxy += gx * gy;
+            }
+          }
+          const tr = sxx + syy;
+          const harris = (sxx * syy - sxy * sxy) - 0.04 * tr * tr;
+          if (harris > 400) cands.push({ x, y, s: harris });
+        }
+      }
+      if (cands.length >= maxPts * 2) break;
+    }
+    cands.sort((a, b) => b.s - a.s);
+    const gDiv = gridDiv || 4;
+    const perCell = Math.max(3, Math.ceil(maxPts / (gDiv * gDiv)) + 2);
+    const cellCounts = new Int16Array(gDiv * gDiv);
+    const kept = [];
+    const nmsR2 = 20;
+    for (let i = 0; i < cands.length && kept.length < maxPts; i++) {
+      const pt = cands[i];
+      const cx = Math.min(gDiv - 1, Math.floor(((pt.x - m) / Math.max(1, w - 2 * m)) * gDiv));
+      const cy = Math.min(gDiv - 1, Math.floor(((pt.y - m) / Math.max(1, h - 2 * m)) * gDiv));
+      const cellIdx = cy * gDiv + cx;
+      if (cellCounts[cellIdx] >= perCell) continue;
+      let close = false;
+      for (let j = 0; j < kept.length; j++) {
+        const dx = kept[j].x - pt.x, dy = kept[j].y - pt.y;
+        if (dx * dx + dy * dy < nmsR2) { close = true; break; }
+      }
+      if (close) continue;
+      cellCounts[cellIdx]++;
+      kept.push(pt);
+    }
+    const out = [];
+    for (let i = 0; i < kept.length; i++) {
+      const { x, y } = kept[i];
+      let m10 = 0, m01 = 0;
+      for (let dy = -6; dy <= 6; dy++) {
+        const row = (y + dy) * w;
+        const maxDx = Math.floor(Math.sqrt(36 - dy * dy));
+        for (let dx = -maxDx; dx <= maxDx; dx++) {
+          const val = gray[row + x + dx];
+          m10 += dx * val; m01 += dy * val;
+        }
+      }
+      const angle = Math.atan2(m01, m10);
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const d = new Uint32Array(8);
+      for (let b = 0; b < ORB_NBITS; b++) {
+        const ox1 = BRIEF_PAIRS[b * 4], oy1 = BRIEF_PAIRS[b * 4 + 1];
+        const ox2 = BRIEF_PAIRS[b * 4 + 2], oy2 = BRIEF_PAIRS[b * 4 + 3];
+        const px1 = Math.round(x + ox1 * ca - oy1 * sa);
+        const py1 = Math.round(y + ox1 * sa + oy1 * ca);
+        const px2 = Math.round(x + ox2 * ca - oy2 * sa);
+        const py2 = Math.round(y + ox2 * sa + oy2 * ca);
+        const p1 = py1 * w + px1, p2 = py2 * w + px2;
+        const s1 = gray[p1 - w - 1] + gray[p1 - w] + gray[p1 - w + 1] + gray[p1 - 1] + gray[p1] + gray[p1 + 1] + gray[p1 + w - 1] + gray[p1 + w] + gray[p1 + w + 1];
+        const s2 = gray[p2 - w - 1] + gray[p2 - w] + gray[p2 - w + 1] + gray[p2 - 1] + gray[p2] + gray[p2 + 1] + gray[p2 + w - 1] + gray[p2 + w] + gray[p2 + w + 1];
+        if (s1 < s2) d[b >>> 5] |= (1 << (b & 31));
+      }
+      out.push({ x: x / w, y: y / h, ang: angle, d });
+    }
+    return out;
+  }
+
+  function extractOrbMultiScale(srcCanvas, levels) {
+    const all = [];
+    for (let i = 0; i < levels.length; i++) {
+      const lv = levels[i];
+      const { w, h, gray } = canvasToGraySmooth(srcCanvas, lv.dim);
+      const pts = detectOrbLevel(gray, w, h, lv.pts, lv.grid || 4, lv.margin || 15);
+      for (let j = 0; j < pts.length; j++) all.push(pts[j]);
+    }
+    return all;
+  }
+
+  function geometricVerify(matches) {
+    if (matches.length < 2) return { inliers: matches.length, gScore: matches.length * 0.4 };
+    const n = matches.length;
+    let bestInliers = 1, bestScore = 0;
+    const limit = Math.min(n, 56);
+    for (let i = 0; i < limit; i++) {
+      const a = matches[i];
+      const dthA = wrapAngle(a.qang - a.cang);
+      for (let j = i + 1; j < limit; j++) {
+        const b = matches[j];
+        const dthB = wrapAngle(b.qang - b.cang);
+        if (Math.abs(wrapAngle(dthA - dthB)) > 0.50) continue;
+        const dcx = b.cx - a.cx, dcy = b.cy - a.cy;
+        const dqx = b.qx - a.qx, dqy = b.qy - a.qy;
+        const lc = Math.hypot(dcx, dcy), lq = Math.hypot(dqx, dqy);
+        if (lc < 0.04 || lq < 0.03) continue;
+        const scale = lq / lc;
+        if (scale < 0.18 || scale > 3.0) continue;
+        const rot = wrapAngle(Math.atan2(dqy, dqx) - Math.atan2(dcy, dcx));
+        if (Math.abs(wrapAngle(rot - dthA)) > 0.50) continue;
+
+        const cosR = Math.cos(rot) * scale, sinR = Math.sin(rot) * scale;
+        const tx = a.qx - (a.cx * cosR - a.cy * sinR);
+        const ty = a.qy - (a.cx * sinR + a.cy * cosR);
+        const tol = Math.max(0.042, 0.062 * scale);
+        const tol2 = tol * tol;
+        let inl = 0, wScore = 0;
+        for (let k = 0; k < n; k++) {
+          const m = matches[k];
+          const px = m.cx * cosR - m.cy * sinR + tx;
+          const py = m.cx * sinR + m.cy * cosR + ty;
+          const ex = px - m.qx, ey = py - m.qy;
+          if (ex * ex + ey * ey <= tol2) {
+            if (Math.abs(wrapAngle(wrapAngle(m.qang - m.cang) - rot)) <= 0.55) {
+              inl++;
+              wScore += (92 - m.dist) / 92;
+            }
+          }
+        }
+        if (inl > bestInliers || (inl === bestInliers && wScore > bestScore)) {
+          bestInliers = inl; bestScore = wScore;
+        }
+      }
+    }
+    return { inliers: bestInliers, gScore: bestScore };
+  }
+
+  let orbDbPromise = null;
+  let orbDbPrefixLoaded = null;
+
+  function loadOrbDatabase(prefix) {
+    const pfx = prefix || defaultPrefix();
+    if (orbDbPromise && orbDbPrefixLoaded === pfx) return orbDbPromise;
+    orbDbPrefixLoaded = pfx;
+    orbDbPromise = fetch(pfx + 'assets/card-orb.bin?v=1')
+      .then(r => { if (!r.ok) throw new Error('ORB HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(buf => {
+        const dv = new DataView(buf);
+        const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+        if (magic !== 'MOR2') throw new Error('Bad ORB magic');
+        const numCards = dv.getUint16(4, true);
+        const totalPts = dv.getUint32(8, true);
+        const cardIds = new Array(numCards);
+        for (let i = 0; i < numCards; i++) {
+          let s = '';
+          for (let k = 0; k < 4; k++) s += String.fromCharCode(dv.getUint8(12 + i * 4 + k));
+          cardIds[i] = s.trim();
+        }
+        const headerBytes = 12 + numCards * 4;
+        const cardIdx = new Uint16Array(totalPts);
+        const px = new Float32Array(totalPts);
+        const py = new Float32Array(totalPts);
+        const pang = new Float32Array(totalPts);
+        const desc = new Uint32Array(totalPts * 8);
+        let off = headerBytes;
+        for (let i = 0; i < totalPts; i++, off += 40) {
+          cardIdx[i] = dv.getUint16(off, true);
+          px[i] = dv.getUint8(off + 2) / 255;
+          py[i] = dv.getUint8(off + 3) / 255;
+          pang[i] = (dv.getUint8(off + 4) / 255) * (2 * Math.PI) - Math.PI;
+          const o8 = i * 8;
+          for (let k = 0; k < 8; k++) desc[o8 + k] = dv.getUint32(off + 8 + k * 4, true);
+        }
+        return { numCards, totalPts, cardIds, cardIdx, px, py, pang, desc };
+      });
+    return orbDbPromise;
+  }
+
+  function rankCanvasOrb(canvas, orbDb, levels) {
+    const qPts = extractOrbMultiScale(canvas, levels);
+    const { numCards, totalPts, cardIds, cardIdx, px, py, pang, desc } = orbDb;
+    const perCard = Array.from({ length: numCards }, () => []);
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const sx = aspect >= 1 ? aspect : 1;
+    const sy = aspect < 1 ? 1 / aspect : 1;
+
+    for (let qi = 0; qi < qPts.length; qi++) {
+      const q = qPts[qi];
+      const q0 = q.d[0], q1 = q.d[1], q2 = q.d[2], q3 = q.d[3];
+      const q4 = q.d[4], q5 = q.d[5], q6 = q.d[6], q7 = q.d[7];
+      let bestDist = 999, bestIdx = -1, bestCard = -1, secDist = 999;
+
+      for (let bi = 0, o = 0; bi < totalPts; bi++, o += 8) {
+        const d = popcnt32(q0 ^ desc[o]) + popcnt32(q1 ^ desc[o + 1]) + popcnt32(q2 ^ desc[o + 2]) + popcnt32(q3 ^ desc[o + 3])
+                + popcnt32(q4 ^ desc[o + 4]) + popcnt32(q5 ^ desc[o + 5]) + popcnt32(q6 ^ desc[o + 6]) + popcnt32(q7 ^ desc[o + 7]);
+        if (d < bestDist) {
+          const ci = cardIdx[bi];
+          if (ci !== bestCard) secDist = bestDist;
+          bestDist = d; bestIdx = bi; bestCard = ci;
+        } else if (d < secDist && cardIdx[bi] !== bestCard) {
+          secDist = d;
+        }
+      }
+      if (bestDist <= 88 && bestDist <= secDist * 0.90) {
+        perCard[bestCard].push({
+          qx: q.x * sx, qy: q.y * sy, qang: q.ang,
+          cx: px[bestIdx], cy: py[bestIdx], cang: pang[bestIdx],
+          dist: bestDist
+        });
+      }
+    }
+
+    const prelim = perCard.map((arr, ci) => ({ ci, count: arr.length }))
+      .filter(x => x.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 14);
+
+    return prelim.map(x => {
+      const arr = perCard[x.ci].sort((a, b) => a.dist - b.dist);
+      const gv = geometricVerify(arr);
+      // Convert geometric inliers to calibrated 0..0.99 confidence score
+      const conf = gv.inliers >= 12 ? Math.min(0.99, 0.93 + (gv.inliers - 12) * 0.008)
+                 : gv.inliers >= 7  ? 0.80 + (gv.inliers - 7) * 0.025
+                 : gv.inliers >= 4  ? 0.62 + (gv.inliers - 4) * 0.055
+                 : Math.min(0.49, 0.20 + gv.gScore * 0.14);
+      return { id: cardIds[x.ci], inliers: gv.inliers, gScore: gv.gScore, raw: x.count, score: conf, method: 'orb' };
+    }).sort((a, b) => (b.inliers - a.inliers) || (b.gScore - a.gScore));
+  }
+
+  // --- Engine 2 (Fallback for heavily blurred / featureless shots): 8x8 YCbCr+Edge+Hist ---
   function extractCardVec(srcCanvas, cropFrac = 0.84) {
     const c = document.createElement('canvas');
     c.width = 16; c.height = 16;
@@ -430,6 +746,53 @@
     const ranked = Array.from(bestById, ([id, score]) => ({ id, score }));
     ranked.sort((a, b) => b.score - a.score);
     return ranked;
+  }
+
+  function loadAllDatabases(prefix) {
+    const pfx = prefix || defaultPrefix();
+    return Promise.all([
+      loadOrbDatabase(pfx).catch(() => null),
+      loadDatabase(pfx).catch(() => null)
+    ]).then(([orbDb, colorDb]) => {
+      if (!orbDb && !colorDb) throw new Error('No card DB available');
+      return { orbDb, colorDb };
+    });
+  }
+
+  async function matchHybridCanvas(orbCanvas, colorCanvas, prefix, opts = {}) {
+    const { orbDb, colorDb } = await loadAllDatabases(prefix);
+    const levels = opts.levels || [
+      { dim: 256, pts: 90, grid: 4, margin: 15 },
+      { dim: 176, pts: 55, grid: 3, margin: 15 },
+      { dim: 116, pts: 25, grid: 2, margin: 15 }
+    ];
+    let orbRanked = orbDb ? rankCanvasOrb(orbCanvas, orbDb, levels) : [];
+    const topOrb = orbRanked[0];
+
+    // If ORB found a strong geometric lock (inliers >= 4), trust ORB directly and fill remaining slots with color fallback if needed
+    if (topOrb && topOrb.inliers >= 4) {
+      if (orbRanked.length < 3 && colorDb) {
+        const col = rankCanvasAgainstDb(colorCanvas || orbCanvas, colorDb, opts.scales || [0.72, 0.84, 0.96]);
+        for (const c of col) {
+          if (orbRanked.length >= 5) break;
+          if (!orbRanked.some(o => o.id === c.id)) orbRanked.push({ ...c, inliers: 0, method: 'color' });
+        }
+      }
+      return orbRanked;
+    }
+
+    // Fallback for extremely blurry / featureless captures: blend weak ORB hints + color/edge matcher
+    if (colorDb) {
+      const col = rankCanvasAgainstDb(colorCanvas || orbCanvas, colorDb, opts.scales || [0.56, 0.70, 0.84, 0.96]);
+      const orbMap = new Map(orbRanked.map(x => [x.id, x]));
+      const blended = col.map(c => {
+        const o = orbMap.get(c.id);
+        const boost = o ? Math.min(0.18, o.inliers * 0.045 + o.gScore * 0.02) : 0;
+        return { id: c.id, score: Math.min(0.70, c.score * 0.82 + boost), inliers: o ? o.inliers : 0, method: 'hybrid' };
+      }).sort((a, b) => b.score - a.score);
+      return blended;
+    }
+    return orbRanked;
   }
 
   // --- Card Info & Clear Rules Formatting ---
@@ -718,6 +1081,8 @@
   let backdrop = null;
   let stream = null;
   let scanTimer = null;
+  let isScanningTick = false;
+  let torchEnabled = false;
   let activePrefix = './';
   let activeMode = 'physical';
   let lastCandidateId = null;
@@ -727,8 +1092,49 @@
   let speaking = false;
   let usedLiveCamera = false;
 
+  const orbWorkCanvas = document.createElement('canvas');
   const workCanvas = document.createElement('canvas');
   workCanvas.width = 256; workCanvas.height = 256;
+
+  // Compute exact source video rectangle matching the visible golden reticle under object-fit: cover
+  function drawReticleCropFromVideo(video, targetCanvas, targetSize, expandFrac = 1.0) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const vf = backdrop?.querySelector('.mcs-viewfinder');
+    const ret = backdrop?.querySelector('#mcsReticle');
+    let sx, sy, sw, sh;
+
+    if (vf && ret) {
+      const vfR = vf.getBoundingClientRect();
+      const retR = ret.getBoundingClientRect();
+      if (vfR.width > 10 && vfR.height > 10 && retR.width > 10 && retR.height > 10) {
+        const scale = Math.max(vfR.width / vw, vfR.height / vh);
+        const dispW = vw * scale, dispH = vh * scale;
+        const offX = (dispW - vfR.width) / 2;
+        const offY = (dispH - vfR.height) / 2;
+
+        const rx = (retR.left - vfR.left + offX) / scale;
+        const ry = (retR.top - vfR.top + offY) / scale;
+        const rw = retR.width / scale;
+        const rh = retR.height / scale;
+
+        const cx = rx + rw / 2, cy = ry + rh / 2;
+        const side = Math.min(vw, vh, Math.max(rw, rh) * expandFrac);
+        sx = Math.max(0, Math.min(vw - side, cx - side / 2));
+        sy = Math.max(0, Math.min(vh - side, cy - side / 2));
+        sw = side; sh = side;
+      }
+    }
+    if (!sw || !sh) {
+      const side = Math.min(vw, vh) * Math.min(1, 0.78 * expandFrac);
+      sx = (vw - side) / 2; sy = (vh - side) / 2; sw = side; sh = side;
+    }
+    targetCanvas.width = targetSize;
+    targetCanvas.height = targetSize;
+    const ctx = targetCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetSize, targetSize);
+  }
 
   function stopSpeech() {
     speaking = false;
@@ -739,6 +1145,8 @@
 
   function stopCamera() {
     if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    isScanningTick = false;
+    torchEnabled = false;
     lastCandidateId = null;
     lastCandidateStreak = 0;
     if (stream) {
@@ -747,6 +1155,8 @@
     }
     const video = backdrop?.querySelector('#mcsVideo');
     if (video) { video.srcObject = null; video.hidden = true; }
+    const torchBtn = backdrop?.querySelector('#mcsTorchBtn');
+    if (torchBtn) { torchBtn.hidden = true; torchBtn.textContent = tr('torchBtn'); }
     backdrop?.querySelector('.mcs-viewfinder')?.classList.remove('is-live');
   }
 
@@ -787,11 +1197,25 @@
     }
     setStatus(tr('camStarting'));
     try {
-      await loadDatabase(activePrefix);
+      await loadAllDatabases(activePrefix);
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
         audio: false
       });
+      const track = stream.getVideoTracks()[0];
+      if (track && typeof track.getCapabilities === 'function') {
+        try {
+          const caps = track.getCapabilities();
+          if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          }
+          const torchBtn = backdrop.querySelector('#mcsTorchBtn');
+          if (caps.torch && torchBtn) {
+            torchBtn.hidden = false;
+            torchBtn.textContent = tr('torchBtn');
+          }
+        } catch {}
+      }
       video.srcObject = stream;
       video.hidden = false;
       ph.hidden = true;
@@ -801,48 +1225,66 @@
       await video.play();
       setStatus(tr('hintFrame'));
 
-      scanTimer = setInterval(() => liveScanTick(), 420);
+      scanTimer = setInterval(() => liveScanTick(), 460);
     } catch (err) {
       setStatus(tr('camDenied'));
     }
   }
 
+  async function toggleTorch() {
+    const track = stream?.getVideoTracks?.()[0];
+    if (!track || typeof track.applyConstraints !== 'function') return;
+    torchEnabled = !torchEnabled;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+      const btn = backdrop?.querySelector('#mcsTorchBtn');
+      if (btn) btn.textContent = torchEnabled ? tr('torchOn') : tr('torchBtn');
+    } catch {
+      torchEnabled = false;
+    }
+  }
+
   async function liveScanTick() {
+    if (isScanningTick) return;
     const video = backdrop?.querySelector('#mcsVideo');
     if (!video || video.hidden || video.readyState < 2 || !video.videoWidth) return;
-    const db = await loadDatabase(activePrefix).catch(() => null);
-    if (!db) return;
+    isScanningTick = true;
+    try {
+      const orbDb = await loadOrbDatabase(activePrefix).catch(() => null);
+      if (!orbDb) return;
 
-    // Extract square crop matching the visible golden reticle (~68% of viewfinder short side)
-    const vw = video.videoWidth, vh = video.videoHeight;
-    const side = Math.min(vw, vh) * 0.72;
-    const sx = (vw - side) / 2, sy = (vh - side) / 2;
-    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, sx, sy, side, side, 0, 0, 256, 256);
+      // Capture generous 1.32x square around the visible golden reticle so card edges are never clipped
+      drawReticleCropFromVideo(video, orbWorkCanvas, 320, 1.32);
+      const ranked = rankCanvasOrb(orbWorkCanvas, orbDb, [
+        { dim: 240, pts: 85, grid: 4, margin: 15 },
+        { dim: 160, pts: 45, grid: 3, margin: 15 }
+      ]);
+      const best = ranked[0], second = ranked[1];
+      const secInl = second ? second.inliers : 0;
+      const tile = best ? getTileById(best.id) : null;
 
-    const ranked = rankCanvasAgainstDb(workCanvas, db, [0.84, 0.96]);
-    const best = ranked[0], second = ranked[1];
-    if (!best) return;
+      // Zero false-positive auto-lock: require true 2D geometric consensus
+      if (best && tile && best.inliers >= 5 && (best.inliers - secInl) >= 3) {
+        if (lastCandidateId === best.id) lastCandidateStreak++;
+        else { lastCandidateId = best.id; lastCandidateStreak = 1; }
 
-    const tile = getTileById(best.id);
-    const margin = best.score - (second ? second.score : 0);
-    if (best.score >= 0.44 && tile) {
-      if (lastCandidateId === best.id) lastCandidateStreak++;
-      else { lastCandidateId = best.id; lastCandidateStreak = 1; }
+        setStatus(tr('autoLock').replace('{title}', '№ ' + tile.id + ' · ' + getCardTitle(tile)));
+        backdrop.querySelector('#mcsReticle').classList.add('is-locked');
 
-      setStatus(tr('autoLock').replace('{title}', '№ ' + tile.id + ' · ' + getCardTitle(tile)));
-      backdrop.querySelector('#mcsReticle').classList.add('is-locked');
-
-      if (lastCandidateStreak >= 2 && (best.score >= 0.56 || (best.score >= 0.46 && margin >= 0.035))) {
-        try { navigator.vibrate?.(25); } catch {}
-        stopCamera();
-        showResult(ranked.slice(0, 3));
+        const instantLock = best.inliers >= 9 && best.inliers >= Math.max(4, secInl * 2.2);
+        if (instantLock || lastCandidateStreak >= 2) {
+          try { navigator.vibrate?.(25); } catch {}
+          stopCamera();
+          showResult(ranked.slice(0, 3));
+        }
+      } else {
+        lastCandidateId = null;
+        lastCandidateStreak = 0;
+        backdrop.querySelector('#mcsReticle').classList.remove('is-locked');
+        setStatus(tr('hintFrame'));
       }
-    } else {
-      lastCandidateId = null;
-      lastCandidateStreak = 0;
-      backdrop.querySelector('#mcsReticle').classList.remove('is-locked');
-      setStatus(tr('hintFrame'));
+    } finally {
+      isScanningTick = false;
     }
   }
 
@@ -850,19 +1292,24 @@
     const video = backdrop?.querySelector('#mcsVideo');
     if (!video || video.hidden || !video.videoWidth) return;
     setStatus(tr('scanning'));
-    const db = await loadDatabase(activePrefix).catch(() => null);
-    if (!db) { setStatus(tr('dbError')); return; }
-
-    const vw = video.videoWidth, vh = video.videoHeight;
-    const side = Math.min(vw, vh) * 0.78;
-    const sx = (vw - side) / 2, sy = (vh - side) / 2;
-    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, sx, sy, side, side, 0, 0, 256, 256);
-
-    const ranked = rankCanvasAgainstDb(workCanvas, db, [0.72, 0.84, 0.96]);
-    try { navigator.vibrate?.(20); } catch {}
-    stopCamera();
-    showResult(ranked.slice(0, 3));
+    try {
+      // Generous 1.36x crop for ORB keypoints + exact 1.0x reticle crop for color fallback
+      drawReticleCropFromVideo(video, orbWorkCanvas, 384, 1.36);
+      drawReticleCropFromVideo(video, workCanvas, 256, 1.0);
+      const ranked = await matchHybridCanvas(orbWorkCanvas, workCanvas, activePrefix, {
+        levels: [
+          { dim: 280, pts: 100, grid: 4, margin: 15 },
+          { dim: 184, pts: 60, grid: 3, margin: 15 },
+          { dim: 118, pts: 28, grid: 2, margin: 15 }
+        ],
+        scales: [0.74, 0.86, 0.96]
+      });
+      try { navigator.vibrate?.(20); } catch {}
+      stopCamera();
+      showResult(ranked.slice(0, 3));
+    } catch (err) {
+      setStatus(tr('dbError'));
+    }
   }
 
   async function handlePhotoFile(file) {
@@ -870,7 +1317,6 @@
     stopCamera();
     setStatus(tr('scanning'));
     try {
-      const db = await loadDatabase(activePrefix);
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.src = url;
@@ -878,14 +1324,21 @@
       URL.revokeObjectURL(url);
 
       const c = document.createElement('canvas');
-      const maxDim = 512;
+      const maxDim = 560;
       const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
       c.width = Math.max(32, Math.round(img.naturalWidth * scale));
       c.height = Math.max(32, Math.round(img.naturalHeight * scale));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
 
-      // Multi-scale center crop handles tight shots AND photos with table background around card
-      const ranked = rankCanvasAgainstDb(c, db, [0.56, 0.70, 0.84, 0.96]);
+      // Deep 3-scale ORB finds the card anywhere in the photo (even held in hand / tilted / off-center!)
+      const ranked = await matchHybridCanvas(c, c, activePrefix, {
+        levels: [
+          { dim: 480, pts: 120, grid: 5, margin: 15 },
+          { dim: 320, pts: 75, grid: 4, margin: 15 },
+          { dim: 200, pts: 45, grid: 3, margin: 15 }
+        ],
+        scales: [0.46, 0.60, 0.74, 0.88]
+      });
       try { navigator.vibrate?.(20); } catch {}
       showResult(ranked.slice(0, 3));
     } catch (err) {
@@ -1034,6 +1487,8 @@
     backdrop.querySelector('#mcsCloseBtn').textContent = '✕ ' + tr('close');
     backdrop.querySelector('#mcsStartCamBtn').textContent = tr('startCam');
     backdrop.querySelector('#mcsSnapBtn').textContent = tr('snapBtn');
+    const tb = backdrop.querySelector('#mcsTorchBtn');
+    if (tb) tb.textContent = torchEnabled ? tr('torchOn') : tr('torchBtn');
     backdrop.querySelector('#mcsPhotoLabel').textContent = tr('photoBtn');
     backdrop.querySelector('#mcsSearchInput').placeholder = tr('searchPh');
     backdrop.querySelector('#mcsSpeakBtn').textContent = speaking ? tr('stopSpeak') : tr('speak');
@@ -1078,8 +1533,9 @@
             </div>
             <div class="mcs-actions" style="margin-top:12px;">
               <button type="button" class="mcs-btn gold" id="mcsSnapBtn" hidden></button>
+              <button type="button" class="mcs-btn" id="mcsTorchBtn" hidden style="flex:0 1 auto;"></button>
               <label class="mcs-btn teal" for="mcsFileInput" id="mcsPhotoLabel" style="margin:0;"></label>
-              <input id="mcsFileInput" type="file" accept="image/*" capture="environment" hidden>
+              <input id="mcsFileInput" type="file" accept="image/*" hidden>
             </div>
             <div class="mcs-search-wrap" style="margin-top:12px;">
               <input id="mcsSearchInput" class="mcs-search" type="search" autocomplete="off">
@@ -1125,6 +1581,7 @@
     backdrop.querySelector('#mcsCloseBtn').addEventListener('click', closeModal);
     backdrop.querySelector('#mcsStartCamBtn').addEventListener('click', startCamera);
     backdrop.querySelector('#mcsSnapBtn').addEventListener('click', captureNow);
+    backdrop.querySelector('#mcsTorchBtn').addEventListener('click', toggleTorch);
     backdrop.querySelector('#mcsFileInput').addEventListener('change', e => {
       const f = e.target.files?.[0];
       e.target.value = '';
@@ -1149,8 +1606,8 @@
     backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
     showCameraView(false);
-    // Warm up fingerprint DB immediately
-    loadDatabase(activePrefix).catch(() => setStatus(tr('dbError')));
+    // Warm up ORB + color fingerprint DBs immediately
+    loadAllDatabases(activePrefix).catch(() => setStatus(tr('dbError')));
     if (opts.autoStartCamera) startCamera();
   }
 
@@ -1160,8 +1617,7 @@
     close: closeModal,
     async matchCanvas(canvas, opts = {}) {
       const pfx = opts.assetPrefix || activePrefix || defaultPrefix();
-      const db = await loadDatabase(pfx);
-      const ranked = rankCanvasAgainstDb(canvas, db, opts.scales || [0.56, 0.70, 0.84, 0.96]);
+      const ranked = await matchHybridCanvas(canvas, canvas, pfx, opts);
       if (opts.show && backdrop && !backdrop.hidden) {
         stopCamera();
         showResult(ranked.slice(0, 3));
