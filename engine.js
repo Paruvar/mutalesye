@@ -15,9 +15,10 @@
     return (fallback || key).replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : '{' + k + '}'));
   };
   const hName = h => roleNames[h.role] || h.name;
-  const safeKinds = new Set(['camp', 'fortress', 'sanctuary', 'shelter']);
-  const jumpKinds = new Set(['direction', 'slide', 'launch', 'flight', 'knight']);
-  const peekKinds = new Set(['corruption', 'quake', 'reveal', 'rotate', 'swap', 'lookout']);
+  const safeKinds = new Set(['camp', 'fortress', 'sanctuary', 'shelter', 'revive']);
+  const jumpKinds = new Set(['direction', 'slide', 'launch', 'flight', 'knight', 'springboard']);
+  const portalKinds = new Set(['portal', 'cave', 'portal_wells', 'portal_magic']);
+  const peekKinds = new Set(['corruption', 'quake', 'reveal', 'rotate', 'swap', 'swap_open', 'swap_closed', 'lookout', 'mirror']);
   const uniqueKinds = new Set(['special_treasure', 'ally']);
   const directions = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
   const coordinateCache = new WeakMap();
@@ -190,6 +191,7 @@
     function offer(t) {
       if (!t || t.index===here.index || (t.camp!==null && t.camp!==s.active)) return;
       if (hero.cargo && !t.revealed) return;
+      if (t.kind==='fortress' && enemiesAt(s,t.index).length) return;
       if (!canFight(hero) && enemiesAt(s,t.index).length && !protectedAt(s,t)) return;
       prospects.add(t.index);
     }
@@ -201,9 +203,22 @@
         const far=at(s,here.x+2*dx,here.y+2*dy);
         if (far?.revealed && far.camp===null) offer(far);
       }
+      if (here.kind==='launch' && (dx===0 || dy===0)) {
+        const far3=at(s,here.x+3*dx,here.y+3*dy);
+        if (far3?.revealed && far3.camp===null) offer(far3);
+      }
     }
-    if (here.kind==='portal' || here.kind==='cave') {
+    if (here.kind==='knight') {
+      for (const [dx,dy] of [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]) {
+        const kTile=at(s,here.x+dx,here.y+dy);
+        if (kTile && kTile.camp===null) offer(kTile);
+      }
+    }
+    if (portalKinds.has(here.kind)) {
       for (const t of s.tiles) if (t.revealed && t.kind===here.kind) offer(t);
+    }
+    if (here.kind==='hatch' && !hero.cargo) {
+      offer(s.tiles[p.home]);
     }
     return Array.from(prospects);
   }
@@ -252,12 +267,13 @@
     t.revealed=true;
     if (t.kind==='treasure') t.crystals=t.value;
     if (t.kind==='special_treasure') t.special=true;
-    if (t.kind==='source' && isHerbBag(t.cardId)) {
-      t.herbs=(t.herbs||0)+t.value;
-      events.push(tr('eng.herbsFound',null,'На поляне мешочки с травами.'));
-    } else if (t.kind==='source') {
+    if (t.kind==='source') {
       p.scrolls+=t.value;
-      events.push(tr('eng.scrollsAdded',{n:p.scrolls},'Свитки спасения в запасе отряда: '+p.scrolls+'.'));
+      events.push(tr('eng.scrollsAdded',{n:p.scrolls},'Свитки автоматически отправлены в лагерь. Запас: '+p.scrolls+'.'));
+    }
+    if (t.kind==='revive' && t.cardId==='074') {
+      p.scrolls+=1;
+      events.push('Алтарь благословляет отряд: +1 свиток спасения на базу.');
     }
     if (t.ally && roleNames[t.ally]) {
       p.heroes.push(makeHero(t.ally,t.index));
@@ -273,7 +289,7 @@
     return revealed;
   }
 
-  function isHerbBag(id) { return Number(id)>=97 && Number(id)<=101; }
+  function isHerbBag() { return false; }
 
   function lootOptions(h,t) {
     if (!h || h.role==='hermit' || h.cargo || !t || t.camp!==null) return [];
@@ -352,7 +368,7 @@
     if(previous===p.home && equipScroll(s,i))events.push(s.lastEvent);
     const wasProtected=protectedAt(s,t);
     const origin=s.tiles[previous];
-    const networkStep=(origin.kind==='portal'||origin.kind==='cave') && origin.kind===t.kind;
+    const networkStep=portalKinds.has(origin.kind) && origin.kind===t.kind;
     if(h.role==='raven' && !h.cargo && distance(origin,t)===2 && !jumpKinds.has(origin.kind) && !networkStep){
       onSkill?.('raven',tr('eng.ravenSkill',null,'Ворон перелетел через одну клетку на поляну'),t);
     }
@@ -373,14 +389,48 @@
         h.delay=1;
         events.push(tr('eng.needsRest',null,'Герою нужна передышка на одно действие.'));
       }
-      if (firstVisit && (t.kind==='retreat' || t.kind==='lair')) {
+      if (t.kind==='fountain') {
+        h.delay=1;
+        h.fountainRest=1;
+        events.push('Фонтан: герой восстанавливается и пропускает следующий ход (ходите другим героем отряда).');
+      }
+      if (firstVisit && t.kind==='whirl') {
+        if (random(s) < 0.5) events.push('Водоворот леса (d6: 1–3): герой ловко вырвался из корней!');
+        else { h.delay=1; events.push('Водоворот леса (d6: 4–6): герой запутался — нужен отдых 1 ход.'); }
+      }
+      if (firstVisit && t.kind==='witch') {
+        if (h.cargo && h.cargo!=='herb') { h.cargo=0; events.push('Ведьма-лес: герой потерял кристалл — он выбыл из игры!'); }
+        else if (p.score>0) { p.score--; events.push('Ведьма-лес: ваш отряд потерял 1 кристалл — он выбыл из игры!'); }
+        else events.push('Ведьма-лес: кристаллов нет, чары рассеялись.');
+      }
+      if (firstVisit && t.kind==='lethal') {
+        putDown(h,t);
+        h.pos=p.home; h.delay=1;
+        events.push('Смертельная опасность! Герой выбыл в лагерь, груз остался на поляне. Воскрешение — на Мандале Сердца (№ 106) или Алтаре (№ 074).');
+      } else if (firstVisit && (t.kind==='retreat' || t.kind==='lair')) {
         h.pos=previous;
         events.push(tr('eng.retreated',null,'Герой отступил на прежнюю клетку. Путь теперь свободен.'));
       } else if (t.kind==='home') {
         returnHome(s,h,p,events);
         events.push(tr('eng.returnedHome',null,'Лес вернул героя домой.'));
       } else {
-        if (firstVisit && peekKinds.has(t.kind)) exploreNearby(s,t,p,t.kind==='lookout' ? 2 : 1,events);
+        if (t.kind==='revive') {
+          let revived=0;
+          for (const ally of p.heroes) if (ally!==h && ally.delay) { ally.delay=0; ally.fountainRest=0; revived++; }
+          if (revived) events.push('Воскрешение: союзники вашего отряда снова в строю!');
+        }
+        if (t.kind==='ravens' && !t.ravensUsed && p.heroes.some(ally=>ally.role==='raven')) {
+          t.ravensUsed=true;
+          const closed=s.tiles.filter(x=>x.camp===null && !x.revealed);
+          const pick=shuffle(closed,s).slice(0,3);
+          for (const next of pick) discover(s,next,p,events);
+          if (pick.length) events.push('Вороны помогли отряду: открыто закрытых карточек: '+pick.length+'!');
+        }
+        if (firstVisit && peekKinds.has(t.kind)) exploreNearby(s,t,p,t.kind==='mirror'||t.kind==='lookout' ? 2 : 1,events);
+        if (firstVisit && (t.kind==='extra_turn' || t.kind==='dash')) {
+          s.acted=false;
+          events.push(t.kind==='extra_turn' ? 'Песочные часы: сразу делайте ещё один ход этим же героем!' : 'Каменная арка: +1 бесплатный шаг в этот же ход!');
+        }
         if (lootOptions(h,t).length) {
           s.pickupHero=i;
           events.push(tr('eng.lootPrompt',null,'Возьмите один предмет или оставьте находки на поляне.'));
@@ -432,6 +482,16 @@
       s.lastEvent=tr('hintFinished',null,'Партия завершена.');
       return true;
     }
+    // Clear fountain (barrel-of-rum) rest automatically after the squad finishes a turn with another hero
+    const curPlayer=s.players[s.active];
+    if (curPlayer && s.acted) {
+      for (const hh of curPlayer.heroes) {
+        if (hh.fountainRest) {
+          if (hh.fountainRest===1) hh.fountainRest=2;
+          else { hh.fountainRest=0; hh.delay=0; }
+        }
+      }
+    }
     s.active=(s.active+1)%s.players.length;
     if (wrap) s.round++;
     s.acted=false;
@@ -459,27 +519,8 @@
       if (k==='shout') return tr('bullets.shoutD');
       return tr('bullets.neutralD');
     }
-    if (k==='treasure') return v===1
-      ? 'Здесь спрятан 1 кристалл. Его можно забрать или оставить на поляне. В счёт отряда идут кристаллы, доставленные в лагерь.'
-      : 'Здесь спрятаны кристаллы ('+v+'). Можно взять 1 или оставить их на поляне. В счёт отряда идут кристаллы, доставленные в лагерь.';
-    if (k==='special_treasure') return 'Сердце Леса можно забрать или оставить на поляне. '+(oldTarget!==null?'В этой партии оно принесёт 3 очка при доставке.':'При доставке в лагерь оно добавит 1 кристалл в счёт отряда.');
-    if (k==='source' && isHerbBag(card.id)) return v===1
-      ? 'Здесь лежит 1 мешочек с травами. Его можно забрать или оставить на поляне. Доставленный мешочек даёт лагерю 1 свиток спасения.'
-      : 'Здесь лежат мешочки с травами ('+v+'). Можно взять 1 или оставить их на поляне. Доставленный мешочек даёт лагерю 1 свиток спасения.';
-    if (k==='source') return v===1
-      ? 'При первом открытии отряд сразу получает 1 свиток спасения в запас лагеря. Свиток снимает задержку и позволяет сразу ходить.'
-      : 'При первом открытии отряд сразу получает свитки спасения ('+v+') в запас лагеря. Свиток снимает задержку и позволяет сразу ходить.';
-    if (k==='ally') { const role=allyRole(card); return 'Первое открытие добавляет союзника в отряд. '+heroRule(role); }
-    if (k==='trap') return 'Первый вошедший герой задерживается на одно своё действие. Свинка проходит ловушку сразу. Свиток снимает задержку.';
-    if (['skip','delay','confusion'].includes(k)) return 'Первому вошедшему герою нужен один ход на отдых. Свиток спасения снимает задержку сразу.';
-    if (k==='retreat' || k==='lair') return 'Первый вошедший герой отступает на предыдущую клетку. После встречи по этой клетке можно ходить свободно.';
-    if (k==='home') return 'Герой возвращается в свой лагерь и сдаёт груз. Кристалл остаётся в лагере. Мешочек пополняет запас на один свиток спасения.';
-    if (k==='portal' || k==='cave') return 'Отсюда вместо обычного шага можно перейти на другую открытую клетку того же типа.';
-    if (jumpKinds.has(k)) return 'Отсюда можно сделать обычный шаг или пройти две клетки по прямой либо диагонали на открытый тайл.';
-    if (peekKinds.has(k)) return k==='lookout' ? 'При первом входе открываются до двух соседних тайлов. Союзники и находки раскрываются сразу.' : 'При первом входе открывается один случайный соседний тайл. Союзники и находки раскрываются сразу.';
-    if (safeKinds.has(k)) return 'Безопасная стоянка. Здесь отряды могут встретиться без боя.';
-    if (k==='shout') return 'Открыв воронов, крикните «Кар!». Герой остаётся на клетке.';
-    return 'Обычная местность. Здесь можно остановиться и продолжить путь в следующий ход.';
+    if (card.effect) return card.effect;
+    return 'Нейтральная поляна без особых эффектов.';
   }
 
   const skillNames={pig:'Проход ловушек',archer:'Выстрел',engineer:'Разведка',raven:'Перелёт',woodsman:'Переноска',hermit:'Мирная защита'};

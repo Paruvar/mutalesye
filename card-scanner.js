@@ -809,78 +809,49 @@
     return window.MutalesyeCardsI18n ? window.MutalesyeCardsI18n.cardTitle(card) : card.title;
   }
   function getCardCategory(card) {
-    if (card?.expansion === 'transformers') {
-      return getLang() === 'ru' ? ('Трансформеры · ' + (card.family || 'Дополнение')) : ('Transformers · ' + (card.kind || 'Expansion'));
-    }
+    if (getLang() === 'ru' && card?.family) return card.family;
     const cats = tr('cat');
-    const k = card.kind || 'neutral';
-    if (['fortress', 'sanctuary', 'shelter'].includes(k)) return cats.safe;
-    if (['direction', 'knight', 'slide', 'flight', 'launch', 'cave', 'portal', 'home'].includes(k)) return cats.path;
-    if (['skip', 'delay', 'trap', 'confusion', 'retreat', 'lair'].includes(k)) return cats.delay;
-    if (['reveal', 'lookout', 'rotate', 'swap', 'corruption', 'quake'].includes(k)) return cats.scout;
-    if (['treasure', 'special_treasure', 'source'].includes(k)) return cats.loot;
+    const k = card?.kind || 'neutral';
+    if (['fortress', 'shelter', 'revive'].includes(k)) return cats.safe;
+    if (['direction', 'knight', 'slide', 'launch', 'portal_wells', 'portal_magic', 'home', 'hatch', 'springboard', 'dash'].includes(k)) return cats.path;
+    if (['delay', 'trap', 'confusion', 'retreat', 'lethal', 'fountain', 'witch', 'whirl'].includes(k)) return cats.delay;
+    if (['reveal', 'mirror', 'ravens', 'rotate', 'swap_open', 'swap_closed', 'summon', 'extra_turn'].includes(k)) return cats.scout;
+    if (['treasure', 'source'].includes(k)) return cats.loot;
     if (k === 'ally') return cats.ally;
     return cats.neutral;
   }
 
-  function isHerbSource(card) {
-    if (window.ForestGame && typeof window.ForestGame.isHerbBag === 'function') {
-      return window.ForestGame.isHerbBag(card.id);
-    }
-    return card.kind === 'source' && Number(card.marking?.value || 0) >= 1 && !/цветочн|источник/i.test(card.title || '');
-  }
-
   function getClearRule(card) {
-    if (card?.expansion === 'transformers') return card.effect || '';
-    const lang = getLang();
-    if (lang !== 'ru') {
-      const lore = window.MutalesyeCardsI18n?.cardLore(card, card.effect) || card.effect || '';
-      return lore;
-    }
-    if (window.ForestGame && typeof window.ForestGame.rule === 'function') {
-      return window.ForestGame.rule(card);
-    }
-    const k = card.kind, v = card.marking?.value || 1;
-    if (k === 'treasure') return `На поляне спрятаны кристаллы (${v}). Герой со свободными руками может взять 1 кристалл и отнести его в свой лагерь, чтобы получить +1 очко.`;
-    if (k === 'special_treasure') return 'Здесь лежит Сердце Леса! Отнесите его в свой лагерь — это редкая находка, приносящая решающие очки отряду.';
-    if (k === 'source') return isHerbSource(card)
-      ? `Здесь лежит запас трав / свиток (${v}). Заберите находку и принесите в лагерь, чтобы пополнить запас свитков спасения.`
-      : 'Источник сразу даёт вашему отряду 1 свиток спасения в запас лагеря.';
-    if (k === 'trap') return 'Опасная ловушка! Вошедший герой задерживается здесь, пока не отдохнёт в следующий ход или не применит свиток. Свинка пытается обойти ловушку!';
-    if (['skip', 'delay', 'confusion'].includes(k)) return 'Трудная поляна: герой задерживается на месте. В следующий ход нужно «Отдохнуть» или применить личный свиток спасения. Срабатывает 1 раз.';
-    if (['retreat', 'lair'].includes(k)) return 'Опасная встреча! Герой пугается и сразу отступает на клетку, откуда пришёл. Ход завершён. При повторном входе путь свободен.';
-    if (['direction', 'knight', 'slide', 'flight', 'launch'].includes(k)) return 'Точка разгона! В следующий ход с этой поляны можно перепрыгнуть ровно через 1 клетку на любую открытую поляну (даже с грузом).';
-    if (k === 'cave' || k === 'portal') return `Быстрый переход (${k === 'cave' ? 'пещера' : 'портал'}): начиная ход отсюда, герой может мгновенно перенестись в другую открытую парную клетку на карте.`;
-    if (k === 'home') return 'Волшебный перенос домой! Вошедший герой мгновенно возвращается в свой лагерь вместе с грузом — кристалл сразу засчитывается!';
-    if (['fortress', 'sanctuary', 'shelter'].includes(k)) return 'Безопасное убежище: на этой клетке запрещены бой и выстрелы Лучника. Герои разных отрядов могут стоять здесь мирно.';
-    if (['reveal', 'lookout', 'rotate', 'swap', 'corruption', 'quake'].includes(k)) return `Точка разведки: при первом входе автоматически открывается ${k === 'lookout' ? 'до 2' : '1'} закрытая соседняя карточка без риска попасть в ловушку.`;
-    if (k === 'ally') return 'На поляне ждёт новый союзник! Он сразу присоединяется к отряду, который первым открыл эту карточку.';
-    if (k === 'shout') return 'Весёлая поляна с воронами! Открыв её, крикните всей компанией «Кар!» на удачу. Обычная безопасная клетка.';
-    return card.effect || 'Спокойная открытая поляна без особых эффектов.';
+    if (!card) return '';
+    if (getLang() === 'ru') return card.effect || 'Нейтральная поляна без особых эффектов.';
+    return window.MutalesyeCardsI18n?.cardLore(card, card.effect) || card.effect || '';
   }
 
   function getPhysicalD6Note(card) {
     const lang = getLang();
-    if (card?.expansion === 'transformers') {
-      return lang === 'ru'
-        ? `Дополнение «10 Трансформеров» (${card.id}, №${card.print_number} в печатной коробке). ${card.trigger || 'Срабатывает один раз.'} Можно замешивать сверх 117 карт или заменять вместо поляны № ${card.replaces_base_number}.`
-        : `Transformers Expansion (${card.id}, printed tile #${card.print_number}). Triggers once on reveal/entry; replaces base tile #${card.replaces_base_number} or adds to larger boards.`;
-    }
     const k = card.kind;
     if (lang === 'ru') {
-      if (k === 'trap') return 'Свинка бросает d6: выпало 1–3 — обошла ловушку без задержки; 4–6 — попала в ловушку. Любой герой может снять задержку свитком (d6: 1–3 — ход сохраняется, 4–6 — эффект сработал, ход завершён).';
-      if (['skip', 'delay', 'confusion'].includes(k)) return 'Чтобы освободиться сразу, примените Свиток и бросьте d6: 1–3 — герой свободен и продолжает ход; 4–6 — освободился, но ход завершается. Без свитка — пропуск/отдых в следующий ход.';
-      if (k === 'source') return 'В физической коробке нет отдельного компонента «мешочек» — эта карточка даёт Свиток! При применении свитка бросайте d6 (1–3 — ход сохраняется, 4–6 — свиток сработал, ход завершён).';
-      if (k === 'treasure' || k === 'special_treasure') return 'Герой может нести максимум 1 кристалл или 1 свиток. Можно оставить находку на поляне и пойти налегке. Очки засчитываются только после доставки в лагерь!';
-      if (k === 'ally') return 'Выставьте фигурку нового союзника на эту карточку — он ходит уже со следующего вашего хода!';
-      if (k === 'home') return 'Переставьте фигурку сразу в свой лагерь. Если герой нёс кристалл — сразу добавьте его к победным очкам!';
-      if (k === 'cave' || k === 'portal') return 'Как только на столе открыты минимум 2 такие карточки, герой может за 1 ход перешагнуть между ними напрямую (можно с кристаллом!).';
-      return 'Напоминание d6: Инженер при разведке соседней карточки бросает d6 (1–3 — открывает, 4–6 — остаётся закрытой). Лучник при выстреле через клетку тоже бросает d6 (1–3 — цель отступает в лагерь).';
+      if (card.allyHero) return `ДОП. ПЕРСОНАЖ: ${card.allyHero.icon} ${card.allyHero.name}! Выставьте его фигурку на эту карточку — он играет за ваш отряд со следующего хода.`;
+      if (k === 'portal_wells') return 'Порталы · Группа 1 «Колодцы»: связаны ТОЛЬКО № 016 (Чёрный колодец), № 066 (Колодец с лебёдкой) и № 108 (Колодец-портал). Переход возможен с кристаллом!';
+      if (k === 'portal_magic') return 'Порталы · Группа 2 «Магические порталы»: связаны ТОЛЬКО № 013 (Рунический круг), № 015 (Фиолетовый портал) и № 018 (Алый портал). Переход возможен с кристаллом!';
+      if (k === 'trap') return card.id === '064'
+        ? 'Яма: вытаскивает союзник с соседней клетки (или свиток по d6), ЛИБО в свой ход можно бросить d6 самому (1–2 — вылез!). Свинка обходит яму на d6: 1–3.'
+        : 'Яма: героя должен вытащить союзник, подойдя на соседнюю клетку (либо свиток по d6). Свинка при входе бросает d6: 1–3 — проходит без задержки!';
+      if (k === 'lethal') return 'Смертельная карточка! Герой выбывает (кристалл остаётся на клетке). Воскрешение — на «Мандале Сердца» (№ 106) или «Алтаре» (№ 074).';
+      if (k === 'revive') return 'Точка Воскрешения: стоя здесь, верните 1 погибшего героя в свой лагерь. (На Алтаре № 074 при первом открытии также +1 свиток на базу.)';
+      if (k === 'fountain') return 'Фонтан (как бочка рома в Jackal): герой отдыхает сам 1 ход (не тратя ход отряда) — в следующий ход просто ходите другим своим героем!';
+      if (k === 'confusion') return 'Дурман (как в Jackal): на 1 круг ход смещается по часовой стрелке — следующий ход за ваш отряд делает соперник слева!';
+      if (k === 'witch') return 'Ведьма-лес: вы теряете 1 кристалл (из рук или лагеря), и он навсегда выбывает из игры!';
+      if (k === 'delay') return 'Задержка (отдых 1 ход): освободиться сразу можно свитком по d6 (1–3 — ход сохранён, 4–6 — сработал, ход завершён).';
+      if (k === 'source') return `Свитки (${card.marking?.value || 1} шт.) автоматически идут в запас вашего лагеря! При применении свитка бросайте d6: 1–3 — ход сохранён, 4–6 — ход завершён.`;
+      if (k === 'treasure') return `Кристаллов на карте: ${card.marking?.value || 1} (всего в игре 52 кристалла на 17 картах). Герой несёт до 1 кристалла; очки идут только после доставки в лагерь!`;
+      if (k === 'home') return 'Портал на базу: перенос в свой лагерь вместе с кристаллом работает КАЖДЫЙ РАЗ!';
+      return 'Памятка d6: 1–3 — успех (разведка Инженера, обход Ямы Свинкой, выстрел Лучника, сохранение хода при свитке); 4–6 — провал / завершение хода.';
     }
-    if (k === 'trap') return 'Piglet rolls d6: 1–3 dodges the trap freely; 4–6 gets trapped. Using a Scroll rolls d6: 1–3 keep your turn, 4–6 escape & end turn.';
-    if (['skip', 'delay', 'confusion'].includes(k)) return 'Play a Scroll and roll d6: 1–3 break free and keep acting; 4–6 break free and end turn. Otherwise rest on your next turn.';
-    if (k === 'source') return 'In the tabletop edition this grants a Scroll (no separate bag token). When using a Scroll, roll d6: 1–3 keep action, 4–6 end turn.';
-    return 'Tabletop d6 reminder: 1–3 succeeds / keeps remaining action; 4–6 fails / ends turn after scroll effect.';
+    if (card.allyHero) return `Extra Hero: ${card.allyHero.name}! Place their figure on this tile to join your squad.`;
+    if (k === 'portal_wells') return 'Portal Group 1 (Wells): connects #016, #066, and #108 only. Can carry a crystal!';
+    if (k === 'portal_magic') return 'Portal Group 2 (Magic): connects #013, #015, and #018 only. Can carry a crystal!';
+    return 'Tabletop d6 rule: 1–3 succeeds / keeps remaining action; 4–6 fails / ends turn after scroll effect.';
   }
 
   // --- CSS Injection ---
@@ -1381,8 +1352,8 @@
     backdrop.querySelector('#mcsResRule').textContent = getClearRule(tile);
     backdrop.querySelector('#mcsD6Title').textContent = tr('d6Title');
     backdrop.querySelector('#mcsD6Body').textContent = getPhysicalD6Note(tile);
-    backdrop.querySelector('#mcsPrintSum').textContent = tr('printTitle');
-    backdrop.querySelector('#mcsPrintBody').textContent = tile.effect || '';
+    const det = backdrop.querySelector('.mcs-details');
+    if (det) det.hidden = true;
 
     const atlasBtn = backdrop.querySelector('#mcsAtlasBtn');
     const atlasHref = (activeMode === 'rules') ? ('#card-' + tile.id) : (activePrefix + 'rules.html#card-' + tile.id);
